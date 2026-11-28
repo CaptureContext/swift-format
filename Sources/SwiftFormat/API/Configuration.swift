@@ -49,6 +49,7 @@ public struct Configuration: Codable, Equatable {
     case reflowMultilineStringLiterals
     case reflowComments
     case indentBlankLines
+    case usePrettyPrinter
     case orderedImports
     case swiftTestingNamingConventions
   }
@@ -309,6 +310,14 @@ public struct Configuration: Codable, Equatable {
   /// If false (the default), the whitespace in blank lines will be removed entirely.
   public var indentBlankLines: Bool
 
+  /// Determines whether formatting output goes through the pretty-printer.
+  ///
+  /// If true, the tree produced by the format rules is laid out again by `PrettyPrinter`, and lint
+  /// mode compares the source with the printer's output to report whitespace findings.
+  /// If false, the tree produced by the format rules is written as it is: code no rule touched comes
+  /// out byte-identical, and layout is whatever the format rules decide by editing trivia.
+  public var usePrettyPrinter: Bool
+
   /// Configuration for the `OrderedImports` rule.
   public var orderedImports: OrderedImportsConfiguration
 
@@ -464,6 +473,13 @@ public struct Configuration: Codable, Equatable {
       )
       ?? defaults.indentBlankLines
 
+    self.usePrettyPrinter =
+      try container.decodeIfPresent(
+        Bool.self,
+        forKey: .usePrettyPrinter
+      )
+      ?? defaults.usePrettyPrinter
+
     self.orderedImports =
       try container.decodeIfPresent(
         OrderedImportsConfiguration.self,
@@ -519,6 +535,7 @@ public struct Configuration: Codable, Equatable {
     try container.encode(reflowMultilineStringLiterals, forKey: .reflowMultilineStringLiterals)
     try container.encode(reflowComments, forKey: .reflowComments)
     try container.encode(indentBlankLines, forKey: .indentBlankLines)
+    try container.encode(usePrettyPrinter, forKey: .usePrettyPrinter)
     try container.encode(orderedImports, forKey: .orderedImports)
     try container.encode(swiftTestingNamingConventions, forKey: .swiftTestingNamingConventions)
     try container.encode(rules, forKey: .rules)

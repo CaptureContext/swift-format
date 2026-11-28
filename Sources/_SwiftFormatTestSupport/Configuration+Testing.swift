@@ -43,6 +43,8 @@ extension Configuration {
     config.multiElementCollectionTrailingCommas = true
     config.reflowComments = ReflowCommentsConfiguration()
     config.indentBlankLines = false
+    // Upstream tests describe the pretty-printer's output, so they keep running it.
+    config.usePrettyPrinter = true
     config.swiftTestingNamingConventions = SwiftTestingNamingConventionsConfiguration()
     return config
   }

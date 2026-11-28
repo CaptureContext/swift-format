@@ -218,7 +218,7 @@ public final class SwiftLinter {
     let pipeline = LintPipeline(context: context)
     pipeline.walk(Syntax(syntax))
 
-    if debugOptions.contains(.disablePrettyPrint) {
+    if debugOptions.contains(.disablePrettyPrint) || !configuration.usePrettyPrinter {
       return
     }
 

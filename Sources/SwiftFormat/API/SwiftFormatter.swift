@@ -171,7 +171,7 @@ public final class SwiftFormatter {
     let pipeline = FormatPipeline(context: context)
     let transformedSyntax = pipeline.rewrite(Syntax(syntax))
 
-    if debugOptions.contains(.disablePrettyPrint) {
+    if debugOptions.contains(.disablePrettyPrint) || !configuration.usePrettyPrinter {
       outputStream.write(transformedSyntax.description)
       return
     }
