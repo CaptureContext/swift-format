@@ -1,0 +1,84 @@
+//===----------------------------------------------------------------------===//
+//
+// CaptureContext fork of swift-format.
+//
+// Which upstream rules the fork runs by default, and why. Each decision names the CaptureContext
+// swift-style guide rule (content/style-guide/swift/<id>.md) it maps to. The CaptureContext rules
+// themselves are in Rules/CaptureContext and are enabled by the generated registry, except the
+// project-specific architecture rules, which are opt-in.
+//
+// Upstream's own defaults stay available as `Configuration.defaultRuleEnablements`.
+//
+//===----------------------------------------------------------------------===//
+
+extension Configuration {
+	/// The upstream rules whose default the fork changes, with the reason for each.
+	///
+	/// - `true`: the rule states what the guide states.
+	/// - `false`: the rule contradicts the guide, or the guide doesn't state it (left for the user to
+	///   turn on), or its rewrite relies on the pretty-printer to lay out what it produces.
+	public static let captureContextUpstreamRuleDecisions: [String: (enabled: Bool, reason: String)] = [
+		// Kept: the rule states what the guide states.
+		"AlwaysUseLowerCamelCase": (true, "naming: camelCase for everything but types"),
+		"TypeNamesShouldBeCapitalized": (true, "naming: PascalCase types"),
+		"UseShorthandTypeNames": (true, "type-sugar: Value?, [Value], [Key: Value]"),
+		"UseSingleLinePropertyGetter": (true, "read-only-properties: omit `get`"),
+		"NoBlockComments": (true, "comments: use // and ///, never /* */"),
+		"UseTripleSlashForDocumentationComments": (true, "comments: use ///, never /** */"),
+
+		// Dropped: the rule contradicts the guide.
+		"UseLetInEveryBoundCaseVariable": (false, "contradicts pattern-let: `case let .x(value)`"),
+		"NoEmptyLinesOpeningClosingBraces": (false, "contradicts if-chain-separation: a blank line before `} else`"),
+		"NoEmptyTrailingClosureParentheses": (false, "contradicts calls-and-operators: `CocoaView() { $0` configuration closures"),
+		"UseSynthesizedInitializer": (false, "contradicts struct-initializers: always an explicit initializer"),
+		"NoLeadingUnderscores": (false, "contradicts spi-internals: `_` and `__` prefixes"),
+		"ValidateDocumentationComments": (false, "contradicts documentation-parameters: asks for `- Parameter` with one parameter"),
+
+		// Dropped: the guide doesn't state it. On upstream by default; left for the user to decide.
+		"AmbiguousTrailingClosureOverload": (false, "not in the guide"),
+		"AvoidRetroactiveConformances": (false, "not in the guide"),
+		"DoNotUseSemicolons": (false, "not in the guide"),
+		"DontRepeatTypeInStaticProperties": (false, "not in the guide"),
+		"FileScopedDeclarationPrivacy": (false, "not in the guide (explicit-access-control asks for an access level, not which one)"),
+		"FullyIndirectEnum": (false, "not in the guide"),
+		"GroupNumericLiterals": (false, "not in the guide"),
+		"IdentifiersMustBeASCII": (false, "not in the guide"),
+		"NoAccessLevelOnExtensionDeclaration": (false, "not in the guide"),
+		"NoAssignmentInExpressions": (false, "not in the guide"),
+		"NoCasesWithOnlyFallthrough": (false, "not in the guide"),
+		"NoLabelsInCasePatterns": (false, "not in the guide"),
+		"NoParensAroundConditions": (false, "not in the guide"),
+		"NoPlaygroundLiterals": (false, "not in the guide"),
+		"NoVoidReturnOnFunctionSignature": (false, "not in the guide"),
+		"OneCasePerLine": (false, "not in the guide"),
+		"OneVariableDeclarationPerLine": (false, "not in the guide"),
+		"OnlyOneTrailingClosureArgument": (false, "not in the guide"),
+		"OrderedImports": (false, "not in the guide"),
+		"ReplaceForEachWithForLoop": (false, "not in the guide"),
+		"ReturnVoidInsteadOfEmptyTuple": (false, "not in the guide"),
+		"UseExplicitNilCheckInConditions": (false, "not in the guide"),
+
+		// Off upstream too (opt-in); recorded so the table covers every upstream rule.
+		"AllPublicDeclarationsHaveDocumentation": (false, "not in the guide"),
+		"AlwaysUseLiteralForEmptyCollectionInit": (false, "close to type-on-the-left, but it also adds types to locals the guide lets infer"),
+		"BeginDocumentationCommentWithOneLineSummary": (false, "not in the guide"),
+		"NeverForceUnwrap": (false, "not in the guide"),
+		"NeverUseForceTry": (false, "not in the guide"),
+		"NeverUseImplicitlyUnwrappedOptionals": (false, "not in the guide"),
+		"OmitExplicitReturns": (false, "not in the guide"),
+		"SwiftTestingNamingConventions": (false, "not in the guide"),
+		"UseEarlyExits": (false, "golden-path states it, but the rewrite builds guards the pretty-printer lays out"),
+		"UseWhereClausesInForLoops": (false, "not in the guide"),
+	]
+
+	/// The fork's default rule enablements: upstream's registry with the decisions above applied.
+	public static var captureContextRuleEnablements: [String: Bool] {
+		var rules: [String: Bool] = defaultRuleEnablements
+
+		for (name, decision) in captureContextUpstreamRuleDecisions where rules[name] != nil {
+			rules[name] = decision.enabled
+		}
+
+		return rules
+	}
+}

@@ -21,11 +21,14 @@ extension Configuration {
   /// When swift-format reads a configuration file from disk, any values that are not specified in
   /// the JSON will be populated from this default configuration.
   public init() {
-    self.rules = Self.defaultRuleEnablements
+    // CaptureContext fork: upstream's registry defaults with the guide's keep/drop decisions applied.
+    // See `Configuration+CaptureContext.swift`.
+    self.rules = Self.captureContextRuleEnablements
     self.maximumBlankLines = 1
     self.lineLength = 100
-    self.tabWidth = 8
-    self.indentation = .spaces(2)
+    // CaptureContext fork: tabs shown two columns wide, as the guide's `.editorconfig` says.
+    self.tabWidth = 2
+    self.indentation = .tabs(1)
     self.spacesBeforeEndOfLineComments = 2
     self.respectsExistingLineBreaks = true
     self.lineBreakBeforeControlFlowKeywords = false
@@ -44,6 +47,8 @@ extension Configuration {
     self.reflowMultilineStringLiterals = .never
     self.reflowComments = ReflowCommentsConfiguration()
     self.indentBlankLines = false
+    // CaptureContext fork: format rules own layout; the pretty-printer is bypassed.
+    self.usePrettyPrinter = false
     self.orderedImports = OrderedImportsConfiguration()
     self.swiftTestingNamingConventions = SwiftTestingNamingConventionsConfiguration()
   }
