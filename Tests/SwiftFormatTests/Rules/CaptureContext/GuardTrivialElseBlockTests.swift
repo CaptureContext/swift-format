@@ -10,84 +10,64 @@
 import _SwiftFormatTestSupport
 
 final class GuardTrivialElseBlockTests: CaptureContextRuleTestCase {
-	private var message: String { GuardTrivialElseBlock.summary }
+	private func message(_ statement: String) -> String {
+		GuardTrivialElseBlock.summary(statement: statement)
+	}
 
-	func testReturnNoneInABlock() {
-		assertStyleFormatting(
+	/// The user's decision: where the guard fits on one line, the block and the one-liner are both
+	/// the author's choice, for any short exit. Neither is rewritten or reported.
+	func testAShortExitIsTheAuthorsChoiceWhereTheGuardFits() {
+		assertStyleUnchanged(
 			GuardTrivialElseBlock.self,
-			input: """
-				guard let pending = state.automation.pending[id] 1️⃣else {
+			"""
+			func examples() -> Int? {
+				guard first > 0 else { return 0 }
+
+				guard first > 0 else {
+					return 0
+				}
+
+				guard let pending = state.automation.pending[id] else {
 					return .none
 				}
-				""",
-			expected: """
-				guard let pending = state.automation.pending[id] else { return .none }
-				""",
-			findings: [FindingSpec("1️⃣", message: message)]
-		)
-	}
 
-	func testReturnNilAndBareReturnInABlock() {
-		assertStyleFormatting(
-			GuardTrivialElseBlock.self,
-			input: """
-				func examples() -> Int? {
-					guard let self 1️⃣else {
-						return nil
-					}
-
-					guard isEnabled 2️⃣else {
-						return
-					}
+				guard let self else {
+					return nil
 				}
-				""",
-			expected: """
-				func examples() -> Int? {
-					guard let self else { return nil }
 
-					guard isEnabled else { return }
+				guard isEnabled else {
+					return
 				}
-				""",
-			findings: [
-				FindingSpec("1️⃣", message: message),
-				FindingSpec("2️⃣", message: message),
-			]
-		)
-	}
 
-	func testContinueAndBreakInLoops() {
-		assertStyleFormatting(
-			GuardTrivialElseBlock.self,
-			input: """
 				for value in values {
-					guard value.isValid 1️⃣else {
+					guard value.isValid else {
 						continue
 					}
-					process(value)
 				}
 
-				while let event = queue.next() {
-					guard event.isRelevant 2️⃣else {
-						break
+				outer: for value in values {
+					guard value.isValid else {
+						continue outer
 					}
-					handle(event)
+				}
+			}
+			"""
+		)
+	}
+
+	func testAShortExitOfAGuardTooLongForOneLineGoesBelowTheCondition() {
+		assertStyleFormatting(
+			GuardTrivialElseBlock.self,
+			input: """
+				guard let first = candidates.first(where: { $0.isEligibleForTheCurrentSelection }) 1️⃣else {
+					return nil
 				}
 				""",
 			expected: """
-				for value in values {
-					guard value.isValid else { continue }
-					process(value)
-				}
-
-				while let event = queue.next() {
-					guard event.isRelevant else { break }
-					handle(event)
-				}
+				guard let first = candidates.first(where: { $0.isEligibleForTheCurrentSelection })
+				else { return nil }
 				""",
-			findings: [
-				FindingSpec("1️⃣", message: message),
-				FindingSpec("2️⃣", message: message),
-			]
+			findings: [FindingSpec("1️⃣", message: message("return nil"))]
 		)
 	}
 
@@ -108,7 +88,7 @@ final class GuardTrivialElseBlockTests: CaptureContextRuleTestCase {
 					input.secondCondition
 				else { return }
 				""",
-			findings: [FindingSpec("1️⃣", message: message)]
+			findings: [FindingSpec("1️⃣", message: message("return"))]
 		)
 	}
 
@@ -144,27 +124,6 @@ final class GuardTrivialElseBlockTests: CaptureContextRuleTestCase {
 				}
 			}
 			"""
-		)
-	}
-
-	/// The StyleChecker joined only unlabeled exits; measured, `continue outer` (14) is within the
-	/// condition (13) plus 16.
-	func testAShortLabeledContinueJoinsToo() {
-		assertStyleFormatting(
-			GuardTrivialElseBlock.self,
-			input: """
-				outer: for value in values {
-					guard value.isValid 1️⃣else {
-						continue outer
-					}
-				}
-				""",
-			expected: """
-				outer: for value in values {
-					guard value.isValid else { continue outer }
-				}
-				""",
-			findings: [FindingSpec("1️⃣", message: message)]
 		)
 	}
 }

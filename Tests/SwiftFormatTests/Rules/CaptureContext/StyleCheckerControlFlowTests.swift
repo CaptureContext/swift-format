@@ -128,7 +128,9 @@ final class StyleCheckerControlFlowTests: CaptureContextRuleTestCase {
 			}
 			"""
 
-		XCTAssertEqual(lines(GuardTrivialElseBlock.self, in: source), [2, 7])
+		// The StyleChecker reported lines 2 and 7. The user's decision: a short exit in a guard that
+		// fits on one line is the author's choice, in a block or not.
+		XCTAssertEqual(lines(GuardTrivialElseBlock.self, in: source), [])
 	}
 
 	func testLeavesJudgementCallsAlone() {

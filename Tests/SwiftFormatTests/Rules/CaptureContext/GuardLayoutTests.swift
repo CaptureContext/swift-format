@@ -90,12 +90,20 @@ final class GuardLayoutTests: CaptureContextRuleTestCase {
 			""")
 	}
 
-	func testAShortBlockJoinsOntoTheElseLine() {
-		assertGuards("""
+	/// Where the guard fits on one line, a short exit is the author's choice: block or one line.
+	func testAShortExitThatFitsIsTheAuthorsChoice() {
+		assertUnchanged("""
 			guard example else {
 				return elseStatement()
 			}
-			""", "guard example else { return elseStatement() }")
+			""")
+		assertUnchanged("guard example else { return elseStatement() }")
+		assertUnchanged("""
+			guard first > 0 else {
+				return 0
+			}
+			""")
+		assertUnchanged("guard first > 0 else { return 0 }")
 	}
 
 	func testAJoinedGuardOver80CharactersTakesTwoLines() {

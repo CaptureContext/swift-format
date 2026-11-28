@@ -144,8 +144,9 @@ final class CaptureContextPipelineTests: XCTestCase {
 	}
 
 	func testCRLFLineEndingsArePreserved() throws {
-		let source: String = "internal func run() {\r\n\tguard isReady else {\r\n\t\treturn\r\n\t}\r\n\tstart()\r\n}\r\n"
-		let expected: String = "internal func run() {\r\n\tguard isReady else { return }\r\n\tstart()\r\n}\r\n"
+		// A guard too long for one line: its short exit goes on the `else` line, with CRLF.
+		let source: String = "internal func run() {\r\n\tguard let request = pendingRequests.first(where: { $0.id == requestID }) else {\r\n\t\treturn\r\n\t}\r\n\tstart()\r\n}\r\n"
+		let expected: String = "internal func run() {\r\n\tguard let request = pendingRequests.first(where: { $0.id == requestID })\r\n\telse { return }\r\n\tstart()\r\n}\r\n"
 
 		XCTAssertEqual(try format(source), expected)
 	}
@@ -213,7 +214,9 @@ final class CaptureContextPipelineTests: XCTestCase {
 					value: Int?,
 					intent: Intent
 				) -> Int? {
-					guard let value else { return nil }
+					guard let value else {
+						return nil
+					}
 					guard
 						let request = pending[value],
 						request.isCancellable

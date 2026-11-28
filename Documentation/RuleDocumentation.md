@@ -103,11 +103,13 @@ A declared name is compared with its camel case (Pascal case for types) as swift
 spells it, and only acronyms written partly lowercase are reported: letters the library would
 raise inside an uppercase run (`userId` → `userID`). Uppercase runs it would lower are acronyms
 or words it doesn't know (`importCSV`, `syncsWithICloud`), already in one case, and stay. A name
-with underscores or a wrong first letter is `always-use-lower-camel-case`'s. Leading `_`/`__`
+with underscores or a wrong first letter is `prefer-lower-camel-case`'s. Leading `_`/`__`
 (spi-internals), a trailing `_` keyword escape and raw identifiers are left as written.
-Plural acronyms (`userIDs`, `openURLs`) and Apple's mixed-case names (`iOS`, `macOS`, `tvOS`,
-`watchOS`, `visionOS`, `iPadOS`) are accepted. A wrong first letter (`UserName`, `URLString`
-for a property) is left to `always-use-lower-camel-case`.
+Plural acronyms (`userIDs`, `openURLs`) are accepted. Brands (`iOS`, `macOS`, configured in
+`naming.brands`) are accepted as written, with the first letter raised (`MacOS`) or in capitals
+(`isIOS`), and all lowercase at a name's start (`iosVersion`); another mix (`isIos`) is
+reported. The acronyms come from `naming.acronyms`. A wrong first letter (`UserName`, `URLString`
+for a property) is left to `prefer-lower-camel-case`.
 
 Lint: Reports the name. It isn't renamed, as a rename can break the build.
 
@@ -625,28 +627,38 @@ reports them.
 
 ### guard-trivial-else-block
 
-A block holding one short statement goes back on the `else` line.
+A block holding one short statement, in a guard too long for one line, goes on the `else` line
+below the condition.
 
-Guide: guard-trivial-else-block (swift-style control-flow › Guard).
+Guide: guard-trivial-else-block (swift-style control-flow › Guard), softened: where the guard
+fits on one line, the block and the one-liner are both the author's choice and neither is
+reported.
 
 ```swift
-// ❌
-guard let self else {
+// ✅ both, the guard fits the line
+guard first > 0 else { return 0 }
+
+guard first > 0 else {
+	return 0
+}
+
+// ❌ too long for one line
+guard let first = candidates.first(where: { $0.isEligibleForTheCurrentSelection }) else {
 	return nil
 }
 
 // ✅
-guard let self else { return nil }
+guard let first = candidates.first(where: { $0.isEligibleForTheCurrentSelection })
+else { return nil }
 ```
 
-"Short" is measured: the statement is at most the condition's length plus 16 characters
-(`return`, `return nil`, `return .none`, `break` and `continue` always are). A block with a
-comment was expanded on purpose and is left alone. When the joined guard would be longer than 80
-characters from `guard`, `else { … }` goes on the next line, as `guard-two-line` asks.
+"Short" is measured: the statement is at most the condition's length plus 16 characters. A
+block with a comment was expanded on purpose and is left alone. Conditions below `guard` don't
+fit one line either, so their block joins onto the `else` line.
 
 `else` on its own line under a condition on the `guard` line is `guard-split-else-block`'s.
 
-Format: Joins the block onto the `else` line.
+Format: Joins the block onto the `else` line, and moves `else` below the condition.
 
 `guard-trivial-else-block` rule can format your code automatically.
 
