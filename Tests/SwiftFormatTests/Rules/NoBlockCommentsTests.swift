@@ -15,9 +15,10 @@ import _SwiftFormatTestSupport
 
 final class NoBlockCommentsTests: LintOrFormatRuleTestCase {
   func testDiagnoseBlockComments() {
-    assertLint(
+    // CaptureContext fork: a format rule now; the pretty-printer, on in tests, leaves comments as written.
+    assertFormatting(
       NoBlockComments.self,
-      """
+      input: """
       1️⃣/*
       Lorem ipsum dolor sit amet, at nonumes adipisci sea, natum
       offendit vis ex. Audiam legendos expetenda ei quo, nonumes
@@ -33,6 +34,26 @@ final class NoBlockCommentsTests: LintOrFormatRuleTestCase {
       */
       let c = a + b
       6️⃣/* This is the end
+      of a file
+
+      */
+      """,
+      expected: """
+      /*
+      Lorem ipsum dolor sit amet, at nonumes adipisci sea, natum
+      offendit vis ex. Audiam legendos expetenda ei quo, nonumes
+
+          msensibus eloquentiam ex vix.
+      */
+      let a = /*ff*/10  /*ff*/ + 10
+      var b = 0/*Block Comment inline with code*/
+
+      /*
+
+      Block Comment
+      */
+      let c = a + b
+      /* This is the end
       of a file
 
       */

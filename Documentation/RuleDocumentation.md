@@ -211,7 +211,7 @@ someFunctionCall(0) // ✅
 someFunctionCall(argument: 0) // ✅
 sum(0, 1) // ✅
 someFunctionCall(0, arg2: 0) {} // ✅ one of two arguments is unlabeled
-someFunctionCall(arg1: 0, arg2: 0) // ❌
+someFunctionCall(arg1: 0, arg2: 0) // ⚠️ reported, left as written
 
 // ✅
 someFunctionCall(anotherCall(
@@ -221,7 +221,9 @@ someFunctionCall(anotherCall(
 ```
 
 Measured, for a call whose arguments are all on the line of `(`:
-- Two or more arguments that are all labeled, or three or more with a label, go one per line.
+- Three or more arguments with a label go one per line.
+- Two labeled arguments on one line are reported but not moved: the author judges their weight
+  and breaks them by hand, or silences the warning with `// format:disable:next argument-layout`.
 - Otherwise the line, up to `)`, must fit the preferred line limit scaled for the argument
   count: all of it for one argument, half of it for ten or more.
 - An argument that spans lines with more arguments after it breaks the list too.
@@ -548,7 +550,9 @@ guard let self else {
 }
 ```
 
-"Much longer" is measured: more than the condition's length plus 16 characters.
+"Much longer" is measured: more than the condition's length plus 16 characters. The measure
+only chooses between the two-line and the block shape: a guard written on one line stays on it
+while it fits the preferred line limit (`guard let value else { throw ProcessError.nilValue }`).
 
 Format: Puts each statement on its own line one level in, without semicolons, and moves a
 comment after the closing brace into the block. When `else` is on its own line under a condition
@@ -755,27 +759,35 @@ A call whose only argument is a broken call opens both on one line.
 Guide: nested-call-hugging (swift-style calls-and-operators › Function calls).
 
 ```swift
-// ⚠️
-someFunctionCall(
-	anotherCall(
-		arg1: "first-argument",
-		arg2: "second-argument"
+// ❌
+SomeView(
+	Store(
+		initialState: SomeFeature.State(),
+		reducer: SomeFeature.init
 	)
 )
 
 // ✅
-someFunctionCall(anotherCall(
-	arg1: "first-argument",
-	arg2: "second-argument"
+SomeView(Store(
+	initialState: SomeFeature.State(),
+	reducer: SomeFeature.init
 ))
+
+// ❌ three calls open on one line
+await send(.event(.loginResponse(
+	Result { try await apiClient.login() }
+)))
 ```
 
-Only when the inner call is the outer call's single argument, a trailing closure aside.
+Only when the inner call is the outer call's single argument, a trailing closure aside, and at
+most two calls on a line: in a chain of lone calls, the innermost pair hugs and the calls
+around it stay wrapped (`await send(⏎.event(.loginResponse(⏎…⏎))⏎)`).
 
-Lint: Reports the outer call. The wrapped shape is allowed, only not preferred, so it isn't
-rewritten; `argument-layout` hugs the calls it breaks itself.
+Format: Joins the inner call onto the outer call's line, moves the inner call's lines one level
+out and closes the pair with `))`. A call holding a comment or a multiline string literal is
+reported but not moved. Three calls open on one line are reported, not moved.
 
-`nested-call-hugging` is a linter-only rule.
+`nested-call-hugging` rule can format your code automatically.
 
 ### never-force-unwrap
 
@@ -854,7 +866,12 @@ Block comments should be avoided in favor of line comments.
 
 Lint: If a block comment appears, a lint error is raised.
 
-`no-block-comments` is a linter-only rule.
+Format (CaptureContext fork, without the pretty-printer): A block comment that is the only
+thing on its lines becomes line comments at its indentation, and a one-line block comment that
+ends a line of code becomes a trailing `//` comment. A block comment with code after it on its
+line, or one holding another `/*`, is reported but not moved.
+
+`no-block-comments` rule can format your code automatically.
 
 ### no-cases-with-only-fallthrough
 
@@ -1206,6 +1223,11 @@ The layout follows what the switch already shows, so no length is measured:
 - otherwise it is compact and stays as written. Several statements on one case line count as a
   body that needs its own lines.
 
+A simple mapping spread over lines is compacted: when every body is a lone value (`.normal`,
+`nil`, `0`, `Mode.dark`, `return .none`) on the line after its case and every joined case line
+fits the preferred line limit, the values go back on their case lines. A body that calls
+something isn't a mapping, so a medium switch of calls stays medium.
+
 Cases inside `#if` have the directive's lines around them; such switches are left alone.
 
 Format: Moves each body on its case line to the next line, one level in from the case, one
@@ -1240,11 +1262,17 @@ Guide: tab-indentation (swift-style fundamentals › Indentation).
 
 Lines inside multiline strings and block comments hold data or prose and are left alone.
 
-Lint: Reports the first space in a line's indentation. It doesn't format: converting spaces to
-tabs needs to know how many spaces make a level in that file, and spaces used to align (the
-Objective-C-style alignment the guide forbids) have no tab equivalent.
+Lint: Reports the first space in a line's indentation.
 
-`tab-indentation` is a linter-only rule.
+Format: Converts a file's space indentation to tabs when the width of a level can be read from
+the file: every indented line uses only spaces, and each line is either at an earlier line's
+level or one step deeper than the line before it, the step being the smallest indentation in
+the file (2 to 8 spaces). Spaces used to align (`.init(configuration: …,⏎<36 spaces>delegate:
+…)`), a file mixing tabs and spaces, and a file with a multiline string literal (whose lines
+keep their spaces, which the closing `"""` is measured against) are reported but not converted.
+Only when the configured indentation is tabs.
+
+`tab-indentation` rule can format your code automatically.
 
 ### ternary-indentation
 

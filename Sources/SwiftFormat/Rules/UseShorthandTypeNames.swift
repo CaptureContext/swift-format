@@ -83,6 +83,9 @@ public final class UseShorthandTypeNames: SyntaxFormatRule {
 
       case "Optional":
         guard !isTypeOfUninitializedStoredVar(node) else {
+          // CaptureContext fork (type-sugar): reported, not rewritten. `T?` gives the variable an
+          // implicit `= nil`, which changes the memberwise initializer and definite initialization.
+          diagnose(.useOptionalShorthandByHand, on: node)
           newNode = nil
           break
         }
@@ -637,6 +640,9 @@ public final class UseShorthandTypeNames: SyntaxFormatRule {
 }
 
 extension Finding.Message {
+  fileprivate static let useOptionalShorthandByHand: Finding.Message =
+    "use shorthand syntax for this 'Optional' type by hand: `T?` adds an implicit `= nil`, so check the initializers first"
+
   fileprivate static func useTypeShorthand(type: String) -> Finding.Message {
     "use shorthand syntax for this '\(type)' type"
   }

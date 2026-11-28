@@ -20,7 +20,27 @@ import SwiftSyntax
 @_spi(Rules)
 public final class UseSingleLinePropertyGetter: SyntaxFormatRule {
 
+  /// CaptureContext fork: a subscript's `get` block goes the same way (read-only-properties).
+  public override func visit(_ node: SubscriptDeclSyntax) -> DeclSyntax {
+    guard
+      !context.configuration.usePrettyPrinter,
+      let block = node.accessorBlock,
+      let rewritten = rewriteWithoutPrinter(block)
+    else { return DeclSyntax(node) }
+
+    var result = node
+    result.accessorBlock = rewritten
+    return DeclSyntax(result)
+  }
+
   public override func visit(_ node: PatternBindingSyntax) -> PatternBindingSyntax {
+    if !context.configuration.usePrettyPrinter {
+      guard let block = node.accessorBlock, let rewritten = rewriteWithoutPrinter(block) else { return node }
+      var result = node
+      result.accessorBlock = rewritten
+      return result
+    }
+
     guard
       let accessorBlock = node.accessorBlock,
       shouldFormat(accessorBlock),
@@ -58,6 +78,85 @@ public final class UseSingleLinePropertyGetter: SyntaxFormatRule {
     result.accessorBlock?.accessors.trailingTrivia =
       triviaAfterStatements.trimmingSuperfluousNewlines(fromClosingBrace: true).0
     result.accessorBlock?.rightBrace.leadingTrivia = []
+    return result
+  }
+}
+
+// MARK: - Without the pretty-printer
+
+extension UseSingleLinePropertyGetter {
+  /// CaptureContext fork: the block without `get`, laid out as the printer would have: on the
+  /// declaration's line when its only statement is one line and the line fits the preferred line
+  /// limit, otherwise one statement per line, one level in. Nil when the block isn't a lone plain
+  /// `get`. A block holding a comment is reported but not moved.
+  fileprivate func rewriteWithoutPrinter(_ block: AccessorBlockSyntax) -> AccessorBlockSyntax? {
+    guard
+      shouldFormat(block),
+      case .accessors(let accessors) = block.accessors,
+      accessors.count == 1,
+      let accessor = accessors.first,
+      let body = accessor.body,
+      accessor.accessorSpecifier.tokenKind == .keyword(.get),
+      accessor.attributes.isEmpty,
+      accessor.modifiers.isEmpty,
+      accessor.effectSpecifiers == nil
+    else { return nil }
+
+    diagnose(.removeExtraneousGetBlock, on: accessor)
+
+    let holdsComment: Bool = block.tokens(viewMode: .sourceAccurate).contains { token in
+      let isOuterBrace: Bool = token.id == block.leftBrace.id
+      return (!isOuterBrace && token.leadingTrivia.hasAnyComments) || (token.id != block.rightBrace.id && token.trailingTrivia.hasAnyComments)
+    }
+    guard
+      !holdsComment,
+      !body.statements.isEmpty,
+      let firstStatementToken = body.statements.firstToken(viewMode: .sourceAccurate),
+      let lastStatementToken = body.statements.lastToken(viewMode: .sourceAccurate)
+    else { return nil }
+
+    let edits: LayoutEdits = .init(for: block.root)
+    let lineIndentation: String = block.leftBrace.lineIndentation
+    let statementText: String = body.statements.trimmedDescription
+    let measure: LineMeasure = context.lineMeasure
+
+    let fitsOnOneLine: Bool = {
+      guard
+        body.statements.count == 1,
+        !statementText.contains(where: \.isNewline),
+        let prefix = block.leftBrace.firstTokenOnLine.singleLineText(through: block.leftBrace)
+      else { return false }
+      // `prefix { statement }`
+      return measure.fits(length: prefix.count + 1 + statementText.count + 2, indentation: lineIndentation)
+    }()
+
+    var result: AccessorBlockSyntax = block
+
+    if fitsOnOneLine {
+      edits.setLeadingTrivia([], of: firstStatementToken)
+      edits.setTrailingTrivia(.space, of: lastStatementToken)
+      result.leftBrace.trailingTrivia = .space
+      result.rightBrace.leadingTrivia = []
+    } else {
+      let inner: String = lineIndentation + context.indentationUnit
+
+      for statement in body.statements {
+        guard
+          let first = statement.firstToken(viewMode: .sourceAccurate),
+          let last = statement.lastToken(viewMode: .sourceAccurate)
+        else { continue }
+
+        let written: String = first.startsLine ? first.lineIndentation : lineIndentation + context.indentationUnit + context.indentationUnit
+        edits.setLeadingTrivia(edits.newLine(indentation: inner), of: first)
+        edits.shiftContinuationLines(of: statement, from: written, to: inner)
+        edits.setTrailingTrivia(last.trailingTrivia.withoutTrailingWhitespace, of: last)
+      }
+
+      result.leftBrace.trailingTrivia = block.leftBrace.trailingTrivia.withoutTrailingWhitespace
+      result.rightBrace.leadingTrivia = edits.newLine(indentation: lineIndentation)
+    }
+
+    result.accessors = .getter(edits.apply(to: body.statements))
     return result
   }
 }

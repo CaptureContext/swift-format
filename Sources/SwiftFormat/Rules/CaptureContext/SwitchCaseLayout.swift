@@ -37,6 +37,11 @@ import SwiftSyntax
 /// - otherwise it is compact and stays as written. Several statements on one case line count as a
 ///   body that needs its own lines.
 ///
+/// A simple mapping spread over lines is compacted: when every body is a lone value (`.normal`,
+/// `nil`, `0`, `Mode.dark`, `return .none`) on the line after its case and every joined case line
+/// fits the preferred line limit, the values go back on their case lines. A body that calls
+/// something isn't a mapping, so a medium switch of calls stays medium.
+///
 /// Cases inside `#if` have the directive's lines around them; such switches are left alone.
 ///
 /// Format: Moves each body on its case line to the next line, one level in from the case, one
@@ -47,6 +52,8 @@ public final class SwitchCaseLayout: SyntaxFormatRule {
 	public override class var ruleName: String { "switch-case-layout" }
 
 	public static let summary: String = "Put every case body on the line after its case when another case's body is there or the switch separates its cases."
+
+	public static let compactSummary: String = "Put a simple mapping's values on their case lines: `case .normal: .normal`."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: SwitchCaseLayoutCollector = .init(rule: self, lines: .init(node), tree: node)
@@ -82,6 +89,8 @@ private final class SwitchCaseLayoutCollector: SyntaxVisitor {
 		let isExpanded: Bool = cases.dropFirst().contains { file.isBlank(line: file.firstLineIncludingComments(of: $0) - 1) }
 		let hasBodyBelowItsCase: Bool = cases.contains { Self.bodyStartsLine($0) }
 		let hasSeveralStatementsOnTheCaseLine: Bool = cases.contains { !Self.bodyStartsLine($0) && $0.statements.count > 1 }
+
+		if !isExpanded, compactMapping(cases) { return .visitChildren }
 
 		guard isExpanded || hasBodyBelowItsCase || hasSeveralStatementsOnTheCaseLine else { return .visitChildren }
 
@@ -126,6 +135,77 @@ private final class SwitchCaseLayoutCollector: SyntaxVisitor {
 		}
 
 		return .visitChildren
+	}
+
+	/// A simple mapping spread over lines goes back on the case lines: every body a lone value
+	/// (`.normal`, `nil`, `0`, `Mode.dark`, `return .none`) on the line after its case, with no
+	/// comment between, and every case line fitting the preferred line limit once joined. Returns
+	/// whether the switch was such a mapping.
+	private func compactMapping(_ cases: [SwitchCaseSyntax]) -> Bool {
+		let measure: LineMeasure = rule.context.lineMeasure
+
+		let joins: [(colon: TokenSyntax, body: TokenSyntax)]? = {
+			var result: [(colon: TokenSyntax, body: TokenSyntax)] = []
+
+			for switchCase in cases {
+				guard
+					Self.bodyStartsLine(switchCase),
+					switchCase.statements.count == 1,
+					let statement = switchCase.statements.first,
+					Self.isValue(statement.item),
+					!statement.trimmedDescription.contains(where: \.isNewline),
+					let colon = switchCase.label.lastToken(viewMode: .sourceAccurate),
+					let body = statement.firstToken(viewMode: .sourceAccurate),
+					!colon.trailingTrivia.hasAnyComments,
+					!body.leadingTrivia.hasAnyComments,
+					let label = switchCase.firstToken(viewMode: .sourceAccurate)?.singleLineText(through: colon),
+					measure.fits(length: label.count + 1 + statement.trimmedDescription.count, indentation: switchCase.firstToken(viewMode: .sourceAccurate)?.lineIndentation ?? "")
+				else { return nil }
+
+				result.append((colon, body))
+			}
+
+			return result.isEmpty ? nil : result
+		}()
+
+		guard let joins else { return false }
+
+		for (switchCase, join) in zip(cases, joins) {
+			guard rule.shouldFormat(switchCase) else { continue }
+			rule.diagnose("\(SwitchCaseLayout.compactSummary)", on: join.body)
+			edits.setTrailingTrivia(.space, of: join.colon)
+			edits.setLeadingTrivia([], of: join.body)
+		}
+
+		return true
+	}
+
+	/// A literal, a name, or a member of one (`.normal`, `Mode.dark`), alone or returned.
+	private static func isValue(_ item: CodeBlockItemSyntax.Item) -> Bool {
+		switch item {
+		case .expr(let expression):
+			return isValue(expression)
+		case .stmt(let statement):
+			guard let returned = statement.as(ReturnStmtSyntax.self) else { return false }
+			return returned.expression.map(isValue) ?? true
+		case .decl:
+			return false
+		}
+	}
+
+	private static func isValue(_ expression: ExprSyntax) -> Bool {
+		if let member = expression.as(MemberAccessExprSyntax.self) {
+			return member.base.map(isValue) ?? true
+		}
+
+		return expression.is(DeclReferenceExprSyntax.self)
+		|| expression.is(NilLiteralExprSyntax.self)
+		|| expression.is(BooleanLiteralExprSyntax.self)
+		|| expression.is(IntegerLiteralExprSyntax.self)
+		|| expression.is(FloatLiteralExprSyntax.self)
+		|| (expression.as(StringLiteralExprSyntax.self).map { literal in
+			literal.openingQuote.tokenKind == .stringQuote && literal.segments.allSatisfy { $0.is(StringSegmentSyntax.self) }
+		} ?? false)
 	}
 
 	/// Whether the case's body starts on the line after the case.

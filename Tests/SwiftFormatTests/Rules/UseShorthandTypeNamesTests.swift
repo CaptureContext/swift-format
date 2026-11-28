@@ -557,11 +557,11 @@ final class UseShorthandTypeNamesTests: LintOrFormatRuleTestCase {
     assertFormatting(
       UseShorthandTypeNames.self,
       input: """
-        var a: Optional<Int>
-        var b: Optional<Int> {
+        var a: 1️⃣Optional<Int>
+        var b: 2️⃣Optional<Int> {
           didSet {}
         }
-        let c: 1️⃣Optional<Int>
+        let c: 3️⃣Optional<Int>
         """,
       expected: """
         var a: Optional<Int>
@@ -571,7 +571,10 @@ final class UseShorthandTypeNamesTests: LintOrFormatRuleTestCase {
         let c: Int?
         """,
       findings: [
-        FindingSpec("1️⃣", message: "use shorthand syntax for this 'Optional' type")
+        // CaptureContext fork: the uninitialized `var`s are reported, not rewritten.
+        FindingSpec("1️⃣", message: "use shorthand syntax for this 'Optional' type by hand: `T?` adds an implicit `= nil`, so check the initializers first"),
+        FindingSpec("2️⃣", message: "use shorthand syntax for this 'Optional' type by hand: `T?` adds an implicit `= nil`, so check the initializers first"),
+        FindingSpec("3️⃣", message: "use shorthand syntax for this 'Optional' type"),
       ]
     )
   }

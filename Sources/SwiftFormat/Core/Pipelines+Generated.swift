@@ -265,7 +265,6 @@ class LintPipeline: SyntaxVisitor {
   }
 
   override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
-    visitIfEnabled(NestedCallHugging.visit, for: node)
     visitIfEnabled(NoEmptyTrailingClosureParentheses.visit, for: node)
     visitIfEnabled(OnlyOneTrailingClosureArgument.visit, for: node)
     visitIfEnabled(ReduceSwitch.visit, for: node)
@@ -273,7 +272,6 @@ class LintPipeline: SyntaxVisitor {
     return .visitChildren
   }
   override func visitPost(_ node: FunctionCallExprSyntax) {
-    onVisitPost(rule: NestedCallHugging.self, for: node)
     onVisitPost(rule: NoEmptyTrailingClosureParentheses.self, for: node)
     onVisitPost(rule: OnlyOneTrailingClosureArgument.self, for: node)
     onVisitPost(rule: ReduceSwitch.self, for: node)
@@ -539,9 +537,11 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(GuardSplitElseBlock.visit, for: node)
     visitIfEnabled(GuardTrivialElseBlock.visit, for: node)
     visitIfEnabled(GuardTwoLine.visit, for: node)
+    visitIfEnabled(NestedCallHugging.visit, for: node)
     visitIfEnabled(NeverForceUnwrap.visit, for: node)
     visitIfEnabled(NeverUseForceTry.visit, for: node)
     visitIfEnabled(NeverUseImplicitlyUnwrappedOptionals.visit, for: node)
+    visitIfEnabled(NoBlockComments.visit, for: node)
     visitIfEnabled(OperatorLayout.visit, for: node)
     visitIfEnabled(OrderedImports.visit, for: node)
     visitIfEnabled(SwitchCaseLayout.visit, for: node)
@@ -571,9 +571,11 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: GuardSplitElseBlock.self, for: node)
     onVisitPost(rule: GuardTrivialElseBlock.self, for: node)
     onVisitPost(rule: GuardTwoLine.self, for: node)
+    onVisitPost(rule: NestedCallHugging.self, for: node)
     onVisitPost(rule: NeverForceUnwrap.self, for: node)
     onVisitPost(rule: NeverUseForceTry.self, for: node)
     onVisitPost(rule: NeverUseImplicitlyUnwrappedOptionals.self, for: node)
+    onVisitPost(rule: NoBlockComments.self, for: node)
     onVisitPost(rule: OperatorLayout.self, for: node)
     onVisitPost(rule: OrderedImports.self, for: node)
     onVisitPost(rule: SwitchCaseLayout.self, for: node)
@@ -617,6 +619,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(BeginDocumentationCommentWithOneLineSummary.visit, for: node)
     visitIfEnabled(NoAccessLevelOnExtensionDeclaration.visit, for: node)
     visitIfEnabled(OmitExplicitReturns.visit, for: node)
+    visitIfEnabled(UseSingleLinePropertyGetter.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     return .visitChildren
   }
@@ -625,6 +628,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: BeginDocumentationCommentWithOneLineSummary.self, for: node)
     onVisitPost(rule: NoAccessLevelOnExtensionDeclaration.self, for: node)
     onVisitPost(rule: OmitExplicitReturns.self, for: node)
+    onVisitPost(rule: UseSingleLinePropertyGetter.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
   }
 
@@ -674,12 +678,10 @@ class LintPipeline: SyntaxVisitor {
 
   override func visit(_ node: TokenSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(LegacyViewStore.visit, for: node)
-    visitIfEnabled(NoBlockComments.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: TokenSyntax) {
     onVisitPost(rule: LegacyViewStore.self, for: node)
-    onVisitPost(rule: NoBlockComments.self, for: node)
   }
 
   override func visit(_ node: TryExprSyntax) -> SyntaxVisitorContinueKind {
@@ -764,8 +766,10 @@ extension FormatPipeline {
       FormatRuleEntry(name: "guard-split-else-block", rewrite: { GuardSplitElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-trivial-else-block", rewrite: { GuardTrivialElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-two-line", rewrite: { GuardTwoLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "nested-call-hugging", rewrite: { NestedCallHugging(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "no-access-level-on-extension-declaration", rewrite: { NoAccessLevelOnExtensionDeclaration(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "no-assignment-in-expressions", rewrite: { NoAssignmentInExpressions(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "no-block-comments", rewrite: { NoBlockComments(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "no-cases-with-only-fallthrough", rewrite: { NoCasesWithOnlyFallthrough(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "no-empty-lines-opening-closing-braces", rewrite: { NoEmptyLinesOpeningClosingBraces(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "no-empty-trailing-closure-parentheses", rewrite: { NoEmptyTrailingClosureParentheses(context: $0).rewrite($1) }),
@@ -782,6 +786,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "swiftui-state-qualified", rewrite: { SwiftUIStateQualified(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "switch-case-layout", rewrite: { SwitchCaseLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "switch-case-separation", rewrite: { SwitchCaseSeparation(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "tab-indentation", rewrite: { TabIndentation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "ternary-indentation", rewrite: { TernaryIndentation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-operator", rewrite: { TrailingOperator(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-whitespace", rewrite: { TrailingWhitespace(context: $0).rewrite($1) }),
