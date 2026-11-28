@@ -42,12 +42,12 @@ import SwiftFormat
 
       """
     for detectedRule in ruleCollector.allLinters.sorted(by: { $0.typeName < $1.typeName }) {
-      result += "- [\(detectedRule.typeName)](#\(detectedRule.typeName))\n"
+      result += "- [\(detectedRule.ruleName)](#\(detectedRule.ruleName))\n"
     }
     for detectedRule in ruleCollector.allLinters.sorted(by: { $0.typeName < $1.typeName }) {
       result += """
 
-        ### \(detectedRule.typeName)
+        ### \(detectedRule.ruleName)
 
         \(detectedRule.description ?? "")
         \(ruleFormatSupportDescription(for: detectedRule))
@@ -59,6 +59,6 @@ import SwiftFormat
 
   private func ruleFormatSupportDescription(for rule: RuleCollector.DetectedRule) -> String {
     return rule.canFormat
-      ? "`\(rule.typeName)` rule can format your code automatically." : "`\(rule.typeName)` is a linter-only rule."
+      ? "`\(rule.ruleName)` rule can format your code automatically." : "`\(rule.ruleName)` is a linter-only rule."
   }
 }

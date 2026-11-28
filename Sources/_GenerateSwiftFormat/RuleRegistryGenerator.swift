@@ -44,8 +44,8 @@ import Foundation
         public static let rules: [String: Bool] = [
 
       """
-    for detectedRule in ruleCollector.allLinters.sorted(by: { $0.typeName < $1.typeName }) {
-      result += "    \"\(detectedRule.typeName)\": \(!detectedRule.isOptIn),\n"
+    for detectedRule in ruleCollector.allLinters.sorted(by: { $0.ruleName < $1.ruleName }) {
+      result += "    \"\(detectedRule.ruleName)\": \(!detectedRule.isOptIn),\n"
     }
     result += "  ]\n}\n"
     return result

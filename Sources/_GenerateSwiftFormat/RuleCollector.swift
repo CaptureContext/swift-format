@@ -22,6 +22,10 @@ import SwiftSyntax
     /// The type name of the rule.
     let typeName: String
 
+    /// The name the rule is configured and reported by: `Rule.ruleName`, which defaults to the type
+    /// name. CaptureContext rules override it with the guide's kebab-case id.
+    let ruleName: String
+
     /// The description of the rule, extracted from the rule class or struct DocC comment
     /// with `DocumentationCommentText(extractedFrom:)`
     let description: String?
@@ -147,6 +151,7 @@ import SwiftSyntax
       }
       return DetectedRule(
         typeName: typeName,
+        ruleName: ruleType.ruleName,
         description: description?.text,
         visitedNodes: visitedNodes,
         canFormat: canFormat,
