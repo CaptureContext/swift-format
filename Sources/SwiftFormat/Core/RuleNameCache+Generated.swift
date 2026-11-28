@@ -67,6 +67,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(OneCasePerLine.self): "one-case-per-line",
   ObjectIdentifier(OneVariableDeclarationPerLine.self): "one-variable-declaration-per-line",
   ObjectIdentifier(OnlyOneTrailingClosureArgument.self): "only-one-trailing-closure-argument",
+  ObjectIdentifier(OperatorLayout.self): "operator-layout",
   ObjectIdentifier(OrderedImports.self): "ordered-imports",
   ObjectIdentifier(PatternLet.self): "pattern-let",
   ObjectIdentifier(ReduceSwitch.self): "reduce-switch",

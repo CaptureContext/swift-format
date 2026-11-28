@@ -56,6 +56,11 @@ private final class ArgumentAlignmentCollector: SyntaxVisitor {
 		return .visitChildren
 	}
 
+	override func visit(_ node: MacroExpansionExprSyntax) -> SyntaxVisitorContinueKind {
+		if let list = ListShape(macro: node) { check(list, node: Syntax(node)) }
+		return .visitChildren
+	}
+
 	override func visit(_ node: FunctionParameterClauseSyntax) -> SyntaxVisitorContinueKind {
 		check(ListShape(clause: node), node: Syntax(node))
 		return .visitChildren

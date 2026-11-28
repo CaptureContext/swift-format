@@ -62,6 +62,7 @@ Here's the list of available rules:
 - [one-case-per-line](#one-case-per-line)
 - [one-variable-declaration-per-line](#one-variable-declaration-per-line)
 - [only-one-trailing-closure-argument](#only-one-trailing-closure-argument)
+- [operator-layout](#operator-layout)
 - [ordered-imports](#ordered-imports)
 - [pattern-let](#pattern-let)
 - [reduce-switch](#reduce-switch)
@@ -941,6 +942,38 @@ Lint: If a function call with a trailing closure also contains a non-trailing cl
       a lint error is raised.
 
 `only-one-trailing-closure-argument` is a linter-only rule.
+
+### operator-layout
+
+When an operand of an operator chain spans lines, every operator of the chain starts a line.
+
+Guide: trailing-operator (swift-style calls-and-operators › Operators): "Reading down the left
+edge shows the whole structure".
+
+```swift
+// ❌
+let value = condition1 && (
+	condition2
+	|| condition3
+) && condition5
+
+// ✅
+let value = condition1
+&& (
+	condition2
+	|| condition3
+)
+&& condition5
+```
+
+A chain is the binary operators of one expression; parentheses end it, so a group is one
+operand with a chain of its own. An operator that ends its line is `trailing-operator`'s.
+
+Format: Moves each operator in the middle of a line to the start of its own line, at the
+indentation of the line the chain starts on. An operator next to a comment is reported but not
+moved.
+
+`operator-layout` rule can format your code automatically.
 
 ### ordered-imports
 

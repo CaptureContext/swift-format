@@ -23,6 +23,25 @@ internal struct LineMeasure {
 		return max(0.5, 1 - 0.5 * Double(elements - 1) / 9)
 	}
 
+	/// Whether a construct `localLength` characters long fits the local limit, and the line it is
+	/// on, `lineLength` characters after `indentation`, fits the global one.
+	internal func fits(
+		localLength: Int,
+		lineLength: Int,
+		indentation: String,
+		elements: Int
+	) -> Bool {
+		let scale: Double = Self.scale(forElements: elements)
+		guard Double(localLength) <= Double(limit.local) * scale else { return false }
+
+		if let global = limit.global {
+			let width: Int = indentation.reduce(0) { $0 + ($1 == "\t" ? tabWidth : 1) }
+			return Double(width + lineLength) <= Double(global) * scale
+		}
+
+		return true
+	}
+
 	/// Whether text `length` characters long, on a line indented by `indentation`, fits.
 	internal func fits(
 		length: Int,
@@ -128,6 +147,20 @@ internal struct ListShape {
 		self.labeled = counted.count { $0.label != nil }
 	}
 
+	internal init?(macro: MacroExpansionExprSyntax) {
+		guard let leftParen = macro.leftParen, let rightParen = macro.rightParen else { return nil }
+
+		let arguments: [LabeledExprSyntax] = Array(macro.arguments)
+		let endsWithClosure: Bool = arguments.last?.expression.is(ClosureExprSyntax.self) == true
+		let counted: [LabeledExprSyntax] = endsWithClosure ? Array(arguments.dropLast()) : arguments
+
+		self.leftParen = leftParen
+		self.rightParen = rightParen
+		self.elements = arguments.map(Syntax.init)
+		self.counted = counted.map(Syntax.init)
+		self.labeled = counted.count { $0.label != nil }
+	}
+
 	internal init(clause: FunctionParameterClauseSyntax) {
 		let parameters: [FunctionParameterSyntax] = Array(clause.parameters)
 
@@ -189,6 +222,36 @@ extension LayoutEdits {
 		}
 
 		return leadingTrivia(of: current).indentationAfterLastNewline ?? current.lineIndentation
+	}
+
+	/// The text of the line `token` is on, as these edits leave it, from its first token through
+	/// `end`, and the line's indentation; nil when that isn't one line.
+	internal func lineText(
+		of token: TokenSyntax,
+		through end: TokenSyntax
+	) -> (text: String, indentation: String)? {
+		var start: TokenSyntax = token
+		while !leadingTrivia(of: start).hasNewline, let previous = start.previousToken(viewMode: .sourceAccurate) {
+			if trailingTrivia(of: previous).hasNewline { break }
+			start = previous
+		}
+
+		var text: String = ""
+		var current: TokenSyntax = start
+		while true {
+			if current.id != start.id {
+				guard !leadingTrivia(of: current).hasNewline else { return nil }
+				text += leadingTrivia(of: current).description
+			}
+			text += current.text
+			if current.id == end.id { break }
+			guard !trailingTrivia(of: current).hasNewline else { return nil }
+			text += trailingTrivia(of: current).description
+			guard let next = current.nextToken(viewMode: .sourceAccurate) else { return nil }
+			current = next
+		}
+
+		return (text, effectiveLineIndentation(of: start))
 	}
 
 	/// Gives each element its own line one level in from the line of `(`, and `)` its own line at

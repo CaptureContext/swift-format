@@ -42,7 +42,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | switch-case-separation | format | `switch-case-separation` |
 | switch-case-layout | format | `switch-case-layout` |
 | ternary-indentation | format | `ternary-indentation` |
-| trailing-operator | format | `trailing-operator` |
+| trailing-operator | format | `trailing-operator` (operators that end a line), `operator-layout` (chains with a multiline operand) |
 | type-sugar | format | `UseShorthandTypeNames` (upstream) |
 | read-only-properties | format, partly | `UseSingleLinePropertyGetter` (upstream) omits `get`; one line or expanded is not decided |
 | comments | format, partly | `UseTripleSlashForDocumentationComments` and `NoBlockComments` (upstream); "why, not what" is not checkable |
@@ -207,12 +207,14 @@ In arx-browser the guard rules report 1,597 guards in 535 files:
 Decided 2026-11-28, for calls (`argument-layout`) and function and initializer parameters
 (`function-declarations`). Both only break lists; a list written one element per line stays so.
 
-- **Calls**: two or more arguments that are all labeled, or three or more with a label, go one per
-  line. Otherwise the line up to `)` has to fit the preferred line limit, scaled for the argument
-  count: all of it for one argument, half of it for ten or more. A trailing closure, and a closure
-  written as the last argument, is neither counted nor measured. A closure that opens on the
-  call's line is measured as its own line. An argument that spans lines with more arguments after
-  it breaks the list, as does a breaking call among other arguments.
+- **Calls and macros** (`#expect(…)`): two or more arguments that are all labeled, or three or
+  more with a label, go one per line. Otherwise the call, measured from its name (`decode` in
+  `JSONDecoder().decode(…)`, a macro's `#`) through `)`, has to fit the preferred line limit,
+  scaled for the argument count: all of it for one argument, half of it for ten or more. A
+  trailing closure, and a closure written as the last argument, is neither counted nor measured.
+  An argument that spans lines with more arguments after it breaks the list, as does a breaking
+  call among other arguments. Length breaks go from the outermost call in, so an inner call is
+  measured on the line it moves to. Calls in string interpolations are left alone.
 - **Parameters**: three or more, or two that both have labels, go one per line. Otherwise the
   signature through its return type has to fit the scaled limit.
 - **Hugging**: when a call's only argument is a call that breaks, the outer call stays open on its
@@ -239,9 +241,27 @@ The line limit is configurable:
 `local` counts from the line's first character, `global` (off by default) counts indentation at the
 tab width; a shape fits when it is within both. Guards use the same limit.
 
-In arx-browser the rules would break 42,758 calls in 2,045 files and 1,115 signatures; about
-25,400 calls by their labels (15,141 with two labeled arguments), the rest by length or because a
-call inside them breaks. `nested-call-hugging` warns on 233 calls.
+In arx-browser the rules would break 33,436 calls and 1,115 signatures, in about 2,000 files;
+about 25,400 calls by their labels (15,141 with two labeled arguments), the rest by length or
+because a call inside them breaks. `nested-call-hugging` warns on 233 calls.
+
+## Operator chains
+
+`operator-layout`: when an operand of a chain of binary operators spans lines, every operator of
+the chain starts a line, at the indentation of the line the chain starts on. Parentheses end a
+chain. With `argument-layout`, the guide's `#expect` shape comes out as:
+
+```swift
+#expect(
+	(try? JSONDecoder().decode(
+		Client.Capabilities.self,
+		from: JSONEncoder().encode(parameters["capabilities"])
+	))
+	!= nil
+)
+```
+
+It moves 457 operators in arx-browser.
 
 ## Switch layout
 
@@ -352,35 +372,18 @@ The same applies to `if` chains, which are lint-only today.
 Calls and function parameters are settled; see Argument layout. Generic parameter lists, closure
 types and read-only properties are not.
 
-### 3. Leading operators around a multiline group
+### 3. Long lines with a closure
 
-Page: trailing-operator.
+Settled in outline, not built: when a line is past the limit because of a single-line closure,
+the closure breaks after `{` (after `in` when it has a signature), from the outermost closure in.
+A `{ $0` whose chain already starts on the next line is the author's declarative-configuration
+shape and stays.
 
 ```swift
-// ❌
-let value = condition1 && (
-	condition2 ||
-	condition3
-) && condition5
-
-// what the fork produces
-let value = condition1 && (
-	condition2
-	|| condition3
-) && condition5
-
-// ✅ the guide's
-let value = condition1
-&& (
-	condition2
-	|| condition3
-)
-&& condition5
+unpinnedTabs: Array(ids[4...]).enumerated().filter {
+	!$0.offset.isMultiple(of: 2)
+}.map(\.element)
 ```
-
-The fork moves trailing operators only. A deterministic next step: when any operand of a chain
-spans lines, every operator of that chain starts a line at the chain's indentation. Moving the
-group last (the guide's third example) changes evaluation order and stays manual.
 
 ### 4. Camel case
 

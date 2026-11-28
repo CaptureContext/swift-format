@@ -525,6 +525,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(NeverForceUnwrap.visit, for: node)
     visitIfEnabled(NeverUseForceTry.visit, for: node)
     visitIfEnabled(NeverUseImplicitlyUnwrappedOptionals.visit, for: node)
+    visitIfEnabled(OperatorLayout.visit, for: node)
     visitIfEnabled(OrderedImports.visit, for: node)
     visitIfEnabled(SwitchCaseLayout.visit, for: node)
     visitIfEnabled(SwitchCaseSeparation.visit, for: node)
@@ -555,6 +556,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: NeverForceUnwrap.self, for: node)
     onVisitPost(rule: NeverUseForceTry.self, for: node)
     onVisitPost(rule: NeverUseImplicitlyUnwrappedOptionals.self, for: node)
+    onVisitPost(rule: OperatorLayout.self, for: node)
     onVisitPost(rule: OrderedImports.self, for: node)
     onVisitPost(rule: SwitchCaseLayout.self, for: node)
     onVisitPost(rule: SwitchCaseSeparation.self, for: node)
@@ -750,6 +752,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "omit-explicit-returns", rewrite: { OmitExplicitReturns(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "one-case-per-line", rewrite: { OneCasePerLine(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "one-variable-declaration-per-line", rewrite: { OneVariableDeclarationPerLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "operator-layout", rewrite: { OperatorLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "ordered-imports", rewrite: { OrderedImports(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "pattern-let", rewrite: { PatternLet(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "return-void-instead-of-empty-tuple", rewrite: { ReturnVoidInsteadOfEmptyTuple(context: $0).rewrite($1) }),

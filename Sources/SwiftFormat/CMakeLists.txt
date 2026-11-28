@@ -92,6 +92,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/LegacyReduceInto.swift
   Rules/CaptureContext/LegacyViewStore.swift
   Rules/CaptureContext/NestedCallHugging.swift
+  Rules/CaptureContext/OperatorLayout.swift
   Rules/CaptureContext/PatternLet.swift
   Rules/CaptureContext/ReduceSwitch.swift
   Rules/CaptureContext/ReducerActionEquatable.swift

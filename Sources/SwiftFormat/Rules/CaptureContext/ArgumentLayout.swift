@@ -66,7 +66,57 @@ internal enum ArgumentLayoutPlan {
 	case hug
 }
 
-/// Decides each call's layout from the innermost call out.
+/// A call or a macro expansion with a parenthesized argument list.
+private func listShape(of node: Syntax) -> ListShape? {
+	if let call = node.as(FunctionCallExprSyntax.self) { return ListShape(call: call) }
+	if let macro = node.as(MacroExpansionExprSyntax.self) { return ListShape(macro: macro) }
+	return nil
+}
+
+/// The call or macro that is a list's only argument, written alone.
+private func loneCall(in list: ListShape) -> Syntax? {
+	guard
+		list.elements.count == 1,
+		let expression = list.counted.first?.as(LabeledExprSyntax.self)?.expression,
+		expression.is(FunctionCallExprSyntax.self) || expression.is(MacroExpansionExprSyntax.self)
+	else { return nil }
+
+	return Syntax(expression)
+}
+
+/// Calls in `\(…)` are part of a string's text as far as layout goes.
+private func isInsideStringInterpolation(_ node: Syntax) -> Bool {
+	var ancestor: Syntax? = node.parent
+	while let current = ancestor {
+		if current.is(ExpressionSegmentSyntax.self) { return true }
+		ancestor = current.parent
+	}
+	return false
+}
+
+/// Where a call is measured from: its name (`decode` in `JSONDecoder().decode(…)`, `init` in
+/// `.init(…)`), or a macro's `#`. What comes before it on the line belongs to other calls.
+private func nameStart(of node: Syntax) -> TokenSyntax? {
+	if let macro = node.as(MacroExpansionExprSyntax.self) { return macro.pound }
+	guard let call = node.as(FunctionCallExprSyntax.self) else { return node.firstToken(viewMode: .sourceAccurate) }
+
+	var callee: ExprSyntax = call.calledExpression
+	if let specialized = callee.as(GenericSpecializationExprSyntax.self) { callee = specialized.expression }
+
+	if let member = callee.as(MemberAccessExprSyntax.self) { return member.declName.baseName }
+	if let reference = callee.as(DeclReferenceExprSyntax.self) { return reference.baseName }
+	return callee.firstToken(viewMode: .sourceAccurate)
+}
+
+/// The token a list is measured through: `)`, or the last counted argument when a closure follows.
+private func measuredEnd(of list: ListShape) -> TokenSyntax? {
+	list.counted.count < list.elements.count
+	? list.counted.last?.lastToken(viewMode: .sourceAccurate)
+	: list.rightParen
+}
+
+/// Makes the decisions that labels and counts settle, from the innermost call out, so a lone call
+/// that breaks can be hugged. Length is decided later, from the outermost call in.
 private final class ArgumentLayoutPlanner: SyntaxVisitor {
 	let rule: ArgumentLayout
 	var plans: [SyntaxIdentifier: ArgumentLayoutPlan] = [:]
@@ -77,28 +127,27 @@ private final class ArgumentLayoutPlanner: SyntaxVisitor {
 	}
 
 	override func visitPost(_ node: FunctionCallExprSyntax) {
-		plans[node.id] = plan(node)
+		plans[node.id] = plan(Syntax(node))
 	}
 
-	private func plan(_ node: FunctionCallExprSyntax) -> ArgumentLayoutPlan {
+	override func visitPost(_ node: MacroExpansionExprSyntax) {
+		plans[node.id] = plan(Syntax(node))
+	}
+
+	private func plan(_ node: Syntax) -> ArgumentLayoutPlan {
 		guard
 			rule.shouldFormat(node),
-			!Self.isInsideStringInterpolation(node),
-			let list = ListShape(call: node),
+			!isInsideStringInterpolation(node),
+			let list = listShape(of: node),
 			!list.counted.isEmpty,
 			list.isInline
 		else { return .keep }
 
-		// A lone argument that is a call: hug it when it breaks.
-		// A closure written after it counts as another argument here: `), uuid: { UUID() })`.
-		let lone: FunctionCallExprSyntax? = list.elements.count == 1
-		? list.counted.first?.as(LabeledExprSyntax.self)?.expression.as(FunctionCallExprSyntax.self)
-		: nil
-
-		if let lone, let lonePlan = plans[lone.id], lonePlan != .keep, let loneParen = lone.leftParen {
+		// A lone argument that is a call: hug it when it breaks. A closure written after it counts
+		// as another argument here: `), uuid: { UUID() })`.
+		if let lone = loneCall(in: list), let lonePlan = plans[lone.id], lonePlan != .keep {
 			// Hugging a pair would put three calls on the line.
-			if lonePlan == .hug { return .expand }
-			return fits(list, through: loneParen) ? .hug : .expand
+			return lonePlan == .hug ? .expand : .hug
 		}
 
 		let count: Int = list.counted.count
@@ -110,56 +159,22 @@ private final class ArgumentLayoutPlanner: SyntaxVisitor {
 		// With other arguments around it, a call that breaks doesn't hug: the list breaks too.
 		let holdsBreakingCall: Bool = list.elements.count > 1 && list.elements.contains(where: containsBreakingCall)
 
-		if isForced || spansLinesBeforeOthers || holdsBreakingCall { return .expand }
-
-		// Measure up to `)`, or up to a closure written last.
-		let end: TokenSyntax? = list.counted.count < list.elements.count
-		? list.counted.last?.lastToken(viewMode: .sourceAccurate)
-		: list.rightParen
-
-		guard let end else { return .keep }
-		return fits(list, through: end) ? .keep : .expand
-	}
-
-	/// Calls in `\(…)` are part of a string's text as far as layout goes.
-	private static func isInsideStringInterpolation(_ node: some SyntaxProtocol) -> Bool {
-		var ancestor: Syntax? = node.parent
-		while let current = ancestor {
-			if current.is(ExpressionSegmentSyntax.self) { return true }
-			ancestor = current.parent
-		}
-		return false
+		return isForced || spansLinesBeforeOthers || holdsBreakingCall ? .expand : .keep
 	}
 
 	/// Whether a call inside the node, already planned, breaks or hugs.
 	private func containsBreakingCall(_ node: Syntax) -> Bool {
-		if let call = node.as(FunctionCallExprSyntax.self), let plan = plans[call.id], plan != .keep { return true }
+		if let plan = plans[node.id], plan != .keep { return true }
 		return node.children(viewMode: .sourceAccurate).contains(where: containsBreakingCall)
-	}
-
-	/// Whether the line, from its first token through `end`, fits the limit for the list.
-	private func fits(
-		_ list: ListShape,
-		through end: TokenSyntax
-	) -> Bool {
-		guard
-			let start = list.leftParen.measurementStart,
-			let text = start.singleLineText(through: end)
-		else { return true }
-
-		return rule.context.lineMeasure.fits(
-			length: text.count,
-			indentation: list.leftParen.lineIndentation,
-			elements: list.counted.count
-		)
 	}
 }
 
-/// Applies the plans from the outermost call in, so an inner call's lines follow where its outer
-/// call moved it.
+/// Applies the plans from the outermost call in, deciding length on the way: a call that is too
+/// long breaks, and the calls inside it are then measured on the lines they move to. A call whose
+/// only argument is a call breaks that one instead, and hugs it, when its own part fits.
 private final class ArgumentLayoutApplier: SyntaxVisitor {
 	let rule: ArgumentLayout
-	let plans: [SyntaxIdentifier: ArgumentLayoutPlan]
+	var plans: [SyntaxIdentifier: ArgumentLayoutPlan]
 	let edits: LayoutEdits
 
 	init(
@@ -174,14 +189,70 @@ private final class ArgumentLayoutApplier: SyntaxVisitor {
 	}
 
 	override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
-		guard plans[node.id] == .expand, let list = ListShape(call: node) else { return .visitChildren }
+		apply(Syntax(node))
+		return .visitChildren
+	}
+
+	override func visit(_ node: MacroExpansionExprSyntax) -> SyntaxVisitorContinueKind {
+		apply(Syntax(node))
+		return .visitChildren
+	}
+
+	private func apply(_ node: Syntax) {
+		guard let list = listShape(of: node) else { return }
+		var plan: ArgumentLayoutPlan = plans[node.id] ?? .keep
+
+		if
+			plan == .keep,
+			rule.shouldFormat(node),
+			!isInsideStringInterpolation(node),
+			!list.counted.isEmpty,
+			list.isInline,
+			let end = measuredEnd(of: list),
+			!fits(node, list, through: end)
+		{
+			if
+				let lone = loneCall(in: list),
+				plans[lone.id] ?? .keep == .keep,
+				let loneList = listShape(of: lone),
+				loneList.isInline,
+				fits(node, list, through: loneList.leftParen)
+			{
+				plans[lone.id] = .expand
+			} else {
+				plan = .expand
+			}
+		}
+
+		guard plan == .expand else { return }
 
 		rule.diagnose("\(ArgumentLayout.summary)", on: list.leftParen)
 
 		if !list.holdsUnmovableContent {
 			edits.expand(list, unit: rule.context.indentationUnit)
 		}
+	}
 
-		return .visitChildren
+	/// Whether the call, from its name through `end`, fits the limit for its argument count, and
+	/// its whole line, as earlier breaks left it, fits the global limit.
+	private func fits(
+		_ node: Syntax,
+		_ list: ListShape,
+		through end: TokenSyntax
+	) -> Bool {
+		guard
+			let start = nameStart(of: node),
+			let text = start.singleLineText(through: end)
+		else { return true }
+
+		let measure: LineMeasure = rule.context.lineMeasure
+		let line: (text: String, indentation: String)? = edits.lineText(of: start, through: end)
+
+		return measure.fits(
+			localLength: text.count,
+			lineLength: line?.text.count ?? text.count,
+			indentation: line?.indentation ?? "",
+			elements: list.counted.count
+		)
 	}
 }

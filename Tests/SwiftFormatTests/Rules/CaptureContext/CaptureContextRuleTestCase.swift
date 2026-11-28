@@ -80,6 +80,7 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			FunctionDeclarations.ruleName,
 			NestedCallHugging.ruleName,
 			SwitchCaseLayout.ruleName,
+			OperatorLayout.ruleName,
 		])
 	}
 

@@ -235,6 +235,34 @@ final class ArgumentLayoutTests: CaptureContextRuleTestCase {
 			"""#)
 	}
 
+	/// Macro arguments are laid out like call arguments, and length breaks the outermost list
+	/// first: `encode(…)` fits on the line it moves to.
+	func testMacrosAndOutsideInBreaks() {
+		XCTAssertEqual(
+			formatted("""
+				#expect((try? JSONDecoder().decode(Client.Capabilities.self, from: JSONEncoder().encode(parameters["capabilities"]))) != nil)
+				""", enabling: rules.union([OperatorLayout.ruleName])),
+			"""
+			#expect(
+				(try? JSONDecoder().decode(
+					Client.Capabilities.self,
+					from: JSONEncoder().encode(parameters["capabilities"])
+				))
+				!= nil
+			)
+			"""
+		)
+	}
+
+	/// A call is measured from its name: a short call at the end of a long line stays whole.
+	func testAShortCallAtTheEndOfALongLineStays() {
+		assertUnchanged("""
+			let snapshot = Snapshot(
+				unpinnedTabs: Array(ids[4...]).enumerated().filter { !$0.offset.isMultiple(of: 2) }.map(\\.element)
+			)
+			""")
+	}
+
 	func testTheWrappedShapeIsAWarning() {
 		let source: String = """
 			someFunctionCall(
