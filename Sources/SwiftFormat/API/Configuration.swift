@@ -53,6 +53,7 @@ public struct Configuration: Codable, Equatable {
     case rulePriorities
     case preferredLineLimit
     case naming
+    case ruleParameters
     case orderedImports
     case swiftTestingNamingConventions
   }
@@ -334,6 +335,10 @@ public struct Configuration: Codable, Equatable {
   /// with, through swift-casification.
   public var naming: NamingConfiguration
 
+  /// CaptureContext fork: rule parameters by rule name, such as how many labeled arguments
+  /// `argument-layout` lets a call keep on one line. `// format:adjust` comments override them.
+  public var ruleParameters: RuleParameters
+
   /// Configuration for the `OrderedImports` rule.
   public var orderedImports: OrderedImportsConfiguration
 
@@ -517,6 +522,13 @@ public struct Configuration: Codable, Equatable {
       )
       ?? defaults.naming
 
+    self.ruleParameters =
+      try container.decodeIfPresent(
+        RuleParameters.self,
+        forKey: .ruleParameters
+      )
+      ?? defaults.ruleParameters
+
     self.orderedImports =
       try container.decodeIfPresent(
         OrderedImportsConfiguration.self,
@@ -580,6 +592,7 @@ public struct Configuration: Codable, Equatable {
     try container.encode(rulePriorities, forKey: .rulePriorities)
     try container.encode(preferredLineLimit, forKey: .preferredLineLimit)
     try container.encode(naming, forKey: .naming)
+    try container.encode(ruleParameters, forKey: .ruleParameters)
     try container.encode(orderedImports, forKey: .orderedImports)
     try container.encode(swiftTestingNamingConventions, forKey: .swiftTestingNamingConventions)
     try container.encode(rules, forKey: .rules)

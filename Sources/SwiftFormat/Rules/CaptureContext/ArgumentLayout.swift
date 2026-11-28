@@ -30,6 +30,10 @@ import SwiftSyntax
 /// - Three or more arguments with a label go one per line.
 /// - Two labeled arguments on one line are reported but not moved: the author judges their weight
 ///   and breaks them by hand, or silences the warning with `// format:disable:next argument-layout`.
+///   The `inline-labeled-arguments` parameter, 1 by default, is how many labeled arguments a call
+///   keeps on one line without the warning: 2 turns it off, in the configuration's
+///   `ruleParameters` or for a file or region with `// format:adjust argument-layout
+///   inline-labeled-arguments:2`.
 /// - Otherwise the line, up to `)`, must fit the preferred line limit scaled for the argument
 ///   count: all of it for one argument, half of it for ten or more.
 /// - An argument that spans lines with more arguments after it breaks the list too.
@@ -46,6 +50,14 @@ public final class ArgumentLayout: SyntaxFormatRule {
 	public override class var ruleName: String { "argument-layout" }
 
 	public static let summary: String = "Put each argument on its own line: three or more with a label, an argument spanning lines before others, or a call past its line limit."
+
+	/// The parameter for how many labeled arguments a call keeps on one line without a warning.
+	public static let inlineLabeledArgumentsKey: String = "inline-labeled-arguments"
+
+	/// How many labeled arguments a call keeps on one line without a warning, at a node.
+	internal func inlineLabeledArguments(at node: some SyntaxProtocol) -> Int {
+		parameter(Self.inlineLabeledArgumentsKey, at: node).flatMap { Int($0) } ?? 1
+	}
 
 	public static let twoLabeledSummary: String = "Two labeled arguments on one line: break them one per line if they carry weight, or silence this with `// format:disable:next argument-layout`."
 
@@ -238,7 +250,7 @@ private final class ArgumentLayoutApplier: SyntaxVisitor {
 			}
 		}
 
-		if plan == .keep, warnings.contains(node.id), list.isInline {
+		if plan == .keep, warnings.contains(node.id), list.isInline, rule.inlineLabeledArguments(at: node) < 2 {
 			rule.diagnose("\(ArgumentLayout.twoLabeledSummary)", on: list.leftParen)
 		}
 

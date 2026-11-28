@@ -53,6 +53,7 @@ extension Configuration {
     self.rulePriorities = [:]
     self.preferredLineLimit = PreferredLineLimit()
     self.naming = NamingConfiguration()
+    self.ruleParameters = RuleParameters()
     self.orderedImports = OrderedImportsConfiguration()
     self.swiftTestingNamingConventions = SwiftTestingNamingConventionsConfiguration()
   }

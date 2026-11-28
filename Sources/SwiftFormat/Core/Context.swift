@@ -163,4 +163,13 @@ public final class Context {
     let range = node.sourceRange(converter: self.sourceLocationConverter)
     return ruleMask.isEnabledSomewhere(ruleName, within: range)
   }
+
+  /// CaptureContext fork: a rule's parameter for a node, from a `// format:adjust` comment or the
+  /// configuration's `ruleParameters`.
+  func parameter<R: Rule>(_ key: String, of rule: R.Type, node: Syntax) -> String? {
+    let ruleName = ruleNameCache[ObjectIdentifier(rule)] ?? R.ruleName
+    let range = node.sourceRange(converter: self.sourceLocationConverter)
+    if let value = ruleMask.parameter(key, of: ruleName, covering: range) { return value ?? configuration.ruleParameters[ruleName, key] }
+    return configuration.ruleParameters[ruleName, key]
+  }
 }

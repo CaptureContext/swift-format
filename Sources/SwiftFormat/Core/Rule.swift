@@ -49,6 +49,12 @@ extension Rule {
   /// By default, the `ruleName` is just the name of the implementing rule class.
   public static var ruleName: String { String("\(self)".split(separator: ".").last!) }
 
+  /// CaptureContext fork: the rule's parameter `key` for a node, from a `// format:adjust` comment
+  /// or the configuration's `ruleParameters`, or nil when neither sets it.
+  public func parameter(_ key: String, at node: some SyntaxProtocol) -> String? {
+    context.parameter(key, of: type(of: self), node: Syntax(node))
+  }
+
   /// Emits the given finding.
   ///
   /// - Parameters:

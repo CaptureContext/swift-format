@@ -123,6 +123,12 @@ public class RuleMask {
   func isEnabledSomewhere(_ rule: String, within range: SourceRange) -> Bool {
     directives?.enables(rule, within: range) ?? false
   }
+
+  /// CaptureContext fork: the value `// format:adjust` comments give a rule's parameter over the
+  /// range: `.some(nil)` for the configured value, nil when no comment sets it.
+  func parameter(_ key: String, of rule: String, covering range: SourceRange) -> String?? {
+    directives?.parameter(key, of: rule, covering: range)
+  }
 }
 
 extension SourceRange {

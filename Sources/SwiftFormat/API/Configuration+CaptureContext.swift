@@ -166,3 +166,58 @@ public struct NamingConfiguration: Codable, Equatable, Sendable {
 		case brands
 	}
 }
+
+/// Parameters of rules, by rule name and then parameter name. Values are written as JSON numbers,
+/// booleans or strings and read as text, the same way `// format:adjust` comments write them.
+///
+/// ```json
+/// { "ruleParameters": { "argument-layout": { "inline-labeled-arguments": 2 } } }
+/// ```
+///
+/// A rule reads only the parameters it documents; others are ignored. Rule names may be the old
+/// names `RuleNames.renamed` keeps.
+public struct RuleParameters: Codable, Equatable, Sendable {
+	/// Values by rule name, then by parameter name.
+	public var values: [String: [String: String]]
+
+	public init(_ values: [String: [String: String]] = [:]) {
+		var canonical: [String: [String: String]] = [:]
+		for (rule, parameters) in values {
+			canonical[RuleNames.canonical(rule), default: [:]].merge(parameters) { $1 }
+		}
+		self.values = canonical
+	}
+
+	/// The configured value of a rule's parameter.
+	public subscript(rule: String, parameter: String) -> String? {
+		values[RuleNames.canonical(rule)]?[parameter]
+	}
+
+	public init(from decoder: Decoder) throws {
+		let container: [String: [String: Scalar]] = try decoder.singleValueContainer().decode([String: [String: Scalar]].self)
+		self.init(container.mapValues { $0.mapValues(\.text) })
+	}
+
+	public func encode(to encoder: Encoder) throws {
+		var container: SingleValueEncodingContainer = encoder.singleValueContainer()
+		try container.encode(values)
+	}
+
+	/// A JSON number, boolean or string, kept as its text.
+	private struct Scalar: Decodable {
+		let text: String
+
+		init(from decoder: Decoder) throws {
+			let container: SingleValueDecodingContainer = try decoder.singleValueContainer()
+			if let value = try? container.decode(Bool.self) {
+				text = String(value)
+			} else if let value = try? container.decode(Int.self) {
+				text = String(value)
+			} else if let value = try? container.decode(Double.self) {
+				text = String(value)
+			} else {
+				text = try container.decode(String.self)
+			}
+		}
+	}
+}
