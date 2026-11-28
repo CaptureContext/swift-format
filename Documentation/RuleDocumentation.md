@@ -204,7 +204,10 @@ var someDependency2
 ```
 
 `@testable import` is an import, grouped with the others, not an attributed declaration. The
-blank line goes above a declaration's comments, which belong to it.
+blank line goes above a declaration's comments, which belong to it. In a code block, only
+declaration neighbours count: the StyleChecker also reported a statement right after an
+attributed local, which its own message ("A declaration after…") and the guide ("adjacent
+declarations") don't ask for.
 
 Format: Opens a blank line above the declaration and its comments. A declaration that shares a
 line with the previous one is reported but not moved.
@@ -390,9 +393,10 @@ guard
 else { return nil }
 ```
 
-Format: Moves the first condition below `guard`, indents every condition that starts a line
-one level in from `guard` (moving its continuation lines with it), and puts `else` on its own
-line at the guard's indentation when it shares the last condition's line. A guard whose
+Format: Gives every condition its own line one level in from `guard`, the first one included,
+moving each condition's continuation lines with it, and puts `else` on its own line at the
+guard's indentation when it shares the last condition's line. The guide page asks for exactly
+this: "`guard` stands alone and every condition starts on its own line". A guard whose
 conditions hold a multiline string literal, or that has a comment after `guard`, is reported
 but not moved.
 
