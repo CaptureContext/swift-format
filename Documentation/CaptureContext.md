@@ -283,8 +283,9 @@ Decided 2026-11-28, for calls (`argument-layout`) and function and initializer p
   measured on the line it moves to. Calls in string interpolations are left alone.
 - **Parameters**: two or more go one per line, even when the signature fits. One parameter stays
   when the signature through its return type fits the limit. The exception, from the guide page:
-  at most three parameters whose internal names have one to three characters, when the signature
-  fits (`(_ a: Int, _ b: Int)` and `(lhs: Self, rhs: Self)` stay, `(title: String, count: Int)`
+  at most three parameters whose internal names have one to three characters (the label doesn't
+  count: `byID id` is `id`), when the signature fits the plain preferred line length, not the
+  limit scaled for the count (`(_ a: Int, _ b: Int)` and `(lhs: Self, rhs: Self)` stay, `(title: String, count: Int)`
   breaks); it is the `hasShortParameterNames` predicate in `FunctionDeclarations.swift`.
 - **Generic parameters** (`generic-declarations`): a list of plain names stays as written while
   the number of names plus the longest name's length is at most 8 (`<A, B, C>` 4, `<Arg1, Arg2>`

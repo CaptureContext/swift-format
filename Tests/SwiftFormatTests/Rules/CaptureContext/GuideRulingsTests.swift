@@ -90,6 +90,58 @@ final class GuideRulingsTests: CaptureContextRuleTestCase {
 			""")
 	}
 
+	func testTheShortNamesExceptionIsMeasured() {
+		assertUntouched([FunctionDeclarations.ruleName], """
+			internal func clamp(_ x: Int, _ lo: Int, _ hi: Int) -> Int {
+				min(max(x, lo), hi)
+			}
+			internal func split(
+				_ x: Int,
+				_ lo: Int
+			) -> Int {
+				x
+			}
+			""")
+
+		assertFixed([FunctionDeclarations.ruleName], """
+			internal func move(_ tab: Tab, to window: Window) {}
+			internal func mix(_ a: Int, _ b: Int, _ c: Int, _ d: Int) -> Int {}
+			internal func fetch(byID id: String, in db: Database, at url: URLRequestDescription) -> Int {}
+			""", """
+			internal func move(
+				_ tab: Tab,
+				to window: Window
+			) {}
+			internal func mix(
+				_ a: Int,
+				_ b: Int,
+				_ c: Int,
+				_ d: Int
+			) -> Int {}
+			internal func fetch(
+				byID id: String,
+				in db: Database,
+				at url: URLRequestDescription
+			) -> Int {}
+			""")
+	}
+
+	func testStoreHuggingExamplesStay() {
+		assertUntouched([ArgumentLayout.ruleName, NestedCallHugging.ruleName, ArgumentAlignment.ruleName], """
+			ExerciseList(store.scope(
+				state: \\.exercises,
+				action: \\.exercises
+			))
+			ExerciseList(
+				store: store.scope(
+					state: \\.exercises,
+					action: \\.exercises
+				),
+				style: .monochrome
+			)
+			""")
+	}
+
 	// MARK: - generic-declarations
 
 	func testShortPlainGenericListsStayAsWritten() {

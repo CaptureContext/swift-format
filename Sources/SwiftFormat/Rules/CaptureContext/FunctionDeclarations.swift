@@ -74,18 +74,20 @@ private final class FunctionDeclarationsCollector: SyntaxVisitor {
 
 		guard rule.shouldFormat(declaration), count > 0, list.isInline else { return }
 
-		let fits: Bool = {
-			guard
-				let end = signature.lastToken(viewMode: .sourceAccurate),
-				let text = list.leftParen.firstTokenOnLine.singleLineText(through: end)
-			else { return true }
+		let signatureText: String? = signature.lastToken(viewMode: .sourceAccurate)
+			.flatMap { list.leftParen.firstTokenOnLine.singleLineText(through: $0) }
+		let measure: LineMeasure = rule.context.lineMeasure
+		let indentation: String = list.leftParen.lineIndentation
 
-			return rule.context.lineMeasure.fits(length: text.count, indentation: list.leftParen.lineIndentation, elements: count)
-		}()
+		// One parameter is measured against the limit scaled for the count; the short-names
+		// exception against the plain preferred line length.
+		let fits: Bool = signatureText.map { measure.fits(length: $0.count, indentation: indentation, elements: count) } ?? true
+		let fitsUnscaled: Bool = signatureText.map { measure.fits(length: $0.count, indentation: indentation) } ?? true
 
-		let isForced: Bool = count >= 2 && !(fits && Self.hasShortParameterNames(signature.parameterClause))
+		let isForced: Bool = count >= 2 && !(fitsUnscaled && Self.hasShortParameterNames(signature.parameterClause))
+		let isTooLong: Bool = count >= 2 ? !fitsUnscaled : !fits
 
-		guard isForced || !fits else { return }
+		guard isForced || isTooLong else { return }
 
 		rule.diagnose("\(FunctionDeclarations.summary)", on: list.leftParen)
 
@@ -94,9 +96,9 @@ private final class FunctionDeclarationsCollector: SyntaxVisitor {
 		}
 	}
 
-	/// The exception to "two or more parameters go one per line", when the signature fits: at most
-	/// three parameters, each with an internal name (the label when there is no other) of one to
-	/// three characters. `(_ a: Int, _ b: Int)`, `(lhs: Self, rhs: Self)`.
+	/// The exception to "two or more parameters go one per line", when the signature fits the
+	/// preferred line length: at most three parameters, each with an internal name of one to three
+	/// characters; the label counts only when there is no other name (`byID id` counts as `id`). `(_ a: Int, _ b: Int)`, `(lhs: Self, rhs: Self)`.
 	private static func hasShortParameterNames(_ clause: FunctionParameterClauseSyntax) -> Bool {
 		clause.parameters.count <= 3 && clause.parameters.allSatisfy { parameter in
 			(1...3).contains((parameter.secondName ?? parameter.firstName).text.count)
