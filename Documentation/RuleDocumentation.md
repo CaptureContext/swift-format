@@ -1453,6 +1453,10 @@ A simple mapping spread over lines is compacted: when every body is a lone value
 fits the preferred line limit, the values go back on their case lines. A body that calls
 something isn't a mapping, so a medium switch of calls stays medium.
 
+When it moves a body and some case is complex (three or more statements, or a statement over
+several lines, a pick), it also puts a blank line before every case after the first: the guide
+expands the whole switch for one complex case.
+
 Cases inside `#if` have the directive's lines around them; such switches are left alone.
 
 Format: Moves each body on its case line to the next line, one level in from the case, one

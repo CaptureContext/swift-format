@@ -42,6 +42,10 @@ import SwiftSyntax
 /// fits the preferred line limit, the values go back on their case lines. A body that calls
 /// something isn't a mapping, so a medium switch of calls stays medium.
 ///
+/// When it moves a body and some case is complex (three or more statements, or a statement over
+/// several lines, a pick), it also puts a blank line before every case after the first: the guide
+/// expands the whole switch for one complex case.
+///
 /// Cases inside `#if` have the directive's lines around them; such switches are left alone.
 ///
 /// Format: Moves each body on its case line to the next line, one level in from the case, one
@@ -93,6 +97,24 @@ private final class SwitchCaseLayoutCollector: SyntaxVisitor {
 		if !isExpanded, compactMapping(cases) { return .visitChildren }
 
 		guard isExpanded || hasBodyBelowItsCase || hasSeveralStatementsOnTheCaseLine else { return .visitChildren }
+
+		// A switch this rule rewrites must come out in a shape the guide accepts: one complex case
+		// expands the whole switch, with a blank line before every case after the first. Complex is
+		// a pick: three or more statements, or a statement over several lines.
+		let rewritesSomeCase: Bool = cases.contains { !Self.bodyStartsLine($0) }
+		let hasComplexCase: Bool = cases.contains { switchCase in
+			switchCase.statements.count >= 3 || switchCase.statements.contains { $0.trimmedDescription.contains(where: \.isNewline) }
+		}
+
+		if rewritesSomeCase, hasComplexCase, !isExpanded {
+			for switchCase in cases.dropFirst() where rule.shouldFormat(switchCase) {
+				guard
+					let first = switchCase.firstToken(viewMode: .sourceAccurate),
+					let spaced = edits.leadingTrivia(of: first).addingBlankLine()
+				else { continue }
+				edits.setLeadingTrivia(spaced, of: first)
+			}
+		}
 
 		for switchCase in cases where !Self.bodyStartsLine(switchCase) {
 			guard

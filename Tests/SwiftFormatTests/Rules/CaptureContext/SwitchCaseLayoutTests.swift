@@ -42,8 +42,8 @@ final class SwitchCaseLayoutTests: CaptureContextRuleTestCase {
 			""")
 	}
 
-	/// The guide expands this one with blank lines; with no blank line in the input, the switch
-	/// takes the medium layout. Whether a case is complex enough to separate stays the author's.
+	/// The guide's "complex case in a compact switch": a switch the rule rewrites comes out
+	/// expanded when a case is complex (three or more statements here), as the guide asks.
 	func testAComplexCaseInACompactSwitch() {
 		assertSwitches("""
 			switch action {
@@ -58,14 +58,32 @@ final class SwitchCaseLayoutTests: CaptureContextRuleTestCase {
 			switch action {
 			case .open:
 				openWindow()
+
 			case .close:
 				closeWindow()
+
 			case let .move(window, space):
 				let frame: CGRect = layout.frame(for: window, in: space)
 				window.setFrame(frame)
 				store.send(.moved(window.id))
 			}
 			""")
+	}
+
+	/// A medium switch already written so is the author's, complex case or not: the rule only
+	/// expands a switch it rewrites.
+	func testAMediumSwitchWithAComplexCaseStays() {
+		let source: String = """
+			switch action {
+			case .open:
+				openWindow()
+			case let .move(window, space):
+				let frame: CGRect = layout.frame(for: window, in: space)
+				window.setFrame(frame)
+				store.send(.moved(window.id))
+			}
+			"""
+		XCTAssertEqual(formatted(source, enabling: switchRules), source)
 	}
 
 	func testAnExpandedSwitchMovesEveryBody() {
