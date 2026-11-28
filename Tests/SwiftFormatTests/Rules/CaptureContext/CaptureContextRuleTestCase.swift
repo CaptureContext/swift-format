@@ -18,7 +18,7 @@ import XCTest
 class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 	/// Every CaptureContext rule, architecture rules included: the set the StyleChecker ran.
 	static var captureContextRuleNames: Set<String> {
-		Set(Configuration.defaultRuleEnablements.keys.filter { $0.contains("-") })
+		Configuration.captureContextRuleNames
 	}
 
 	/// The fork's defaults with only `rules` enabled.

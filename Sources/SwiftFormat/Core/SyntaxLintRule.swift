@@ -22,13 +22,13 @@ public class SyntaxLintRule: SyntaxVisitor, Rule {
     return false
   }
 
-  /// The name the rule is configured and reported by. Defaults to the type name; a subclass may
-  /// override it (CaptureContext rules use the style guide's kebab-case ids).
+  /// The name the rule is configured and reported by. CaptureContext fork: defaults to the type
+  /// name in kebab case (`use-shorthand-type-names`); the type name stays accepted as an alias.
   ///
   /// Declared on the class, rather than only in the `Rule` extension, so that overrides are
   /// dynamically dispatched when the rule is used through `Rule.Type`.
   public class var ruleName: String {
-    String("\(self)".split(separator: ".").last!)
+    RuleNames.kebab(String("\(self)".split(separator: ".").last!))
   }
 
   /// The context in which the rule is executed.

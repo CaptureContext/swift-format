@@ -511,8 +511,12 @@ public struct Configuration: Codable, Equatable {
     // so that the behavior is the same as if the configuration had been
     // default-initialized. To get an empty rules dictionary, one can explicitly
     // set the `rules` key to `{}`.
+    // CaptureContext fork: upstream type names are read as the kebab-case names they alias.
     self.rules =
       try container.decodeIfPresent([String: Bool].self, forKey: .rules)
+      .map { rules in
+        Dictionary(rules.map { (RuleNames.canonical($0.key), $0.value) }, uniquingKeysWith: { _, last in last })
+      }
       ?? defaults.rules
   }
 

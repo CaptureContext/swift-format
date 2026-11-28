@@ -43,6 +43,7 @@ add_library(SwiftFormat
   Core/RuleBasedFindingCategory.swift
   Core/RuleMask.swift
   Core/RuleNameCache+Generated.swift
+  Core/RuleNames.swift
   Core/RuleRegistry+Generated.swift
   Core/RuleState.swift
   Core/SyntaxFormatRule.swift

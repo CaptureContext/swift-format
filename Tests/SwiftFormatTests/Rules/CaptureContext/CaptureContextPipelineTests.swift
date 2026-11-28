@@ -30,9 +30,9 @@ final class CaptureContextPipelineTests: XCTestCase {
 	func testDefaultsTurnOffUpstreamRulesThatContradictTheGuide() {
 		let rules: [String: Bool] = Configuration().rules
 
-		XCTAssertEqual(rules["UseLetInEveryBoundCaseVariable"], false)
-		XCTAssertEqual(rules["NoEmptyTrailingClosureParentheses"], false)
-		XCTAssertEqual(rules["UseShorthandTypeNames"], true)
+		XCTAssertEqual(rules["use-let-in-every-bound-case-variable"], false)
+		XCTAssertEqual(rules["no-empty-trailing-closure-parentheses"], false)
+		XCTAssertEqual(rules["use-shorthand-type-names"], true)
 		XCTAssertEqual(rules["pattern-let"], true)
 		XCTAssertEqual(rules["action-domains"], false)
 	}
@@ -98,6 +98,16 @@ final class CaptureContextPipelineTests: XCTestCase {
 		try linter.lint(source: declarativeConfiguration, assumingFileURL: URL(fileURLWithPath: "Example.swift"))
 
 		XCTAssertEqual(findings.map(\.message.text), [])
+	}
+
+	/// Every rule has a kebab-case name; upstream's type names still work in configuration files.
+	func testUpstreamTypeNamesAreAliases() throws {
+		XCTAssertEqual(RuleNames.kebab("UseShorthandTypeNames"), "use-shorthand-type-names")
+		XCTAssertEqual(RuleNames.kebab("IdentifiersMustBeASCII"), "identifiers-must-be-ascii")
+		XCTAssertEqual(RuleNames.canonical("NeverForceUnwrap"), "never-force-unwrap")
+
+		let configuration: Configuration = try .init(data: Data(#"{ "rules": { "NeverForceUnwrap": true } }"#.utf8))
+		XCTAssertEqual(configuration.rules, ["never-force-unwrap": true])
 	}
 
 	func testCodeNoRuleOwnsComesOutByteIdentical() throws {

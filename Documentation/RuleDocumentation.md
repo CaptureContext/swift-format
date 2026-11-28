@@ -11,62 +11,62 @@ automatically.
 Here's the list of available rules:
 
 - [action-domains](#action-domains)
-- [AllPublicDeclarationsHaveDocumentation](#AllPublicDeclarationsHaveDocumentation)
-- [AlwaysUseLiteralForEmptyCollectionInit](#AlwaysUseLiteralForEmptyCollectionInit)
-- [AlwaysUseLowerCamelCase](#AlwaysUseLowerCamelCase)
-- [AmbiguousTrailingClosureOverload](#AmbiguousTrailingClosureOverload)
+- [all-public-declarations-have-documentation](#all-public-declarations-have-documentation)
+- [always-use-literal-for-empty-collection-init](#always-use-literal-for-empty-collection-init)
+- [always-use-lower-camel-case](#always-use-lower-camel-case)
+- [ambiguous-trailing-closure-overload](#ambiguous-trailing-closure-overload)
 - [argument-alignment](#argument-alignment)
 - [attribute-own-line](#attribute-own-line)
 - [attributed-declaration-spacing](#attributed-declaration-spacing)
-- [AvoidRetroactiveConformances](#AvoidRetroactiveConformances)
-- [BeginDocumentationCommentWithOneLineSummary](#BeginDocumentationCommentWithOneLineSummary)
+- [avoid-retroactive-conformances](#avoid-retroactive-conformances)
+- [begin-documentation-comment-with-one-line-summary](#begin-documentation-comment-with-one-line-summary)
 - [comment-spacing](#comment-spacing)
 - [dense-span](#dense-span)
-- [DoNotUseSemicolons](#DoNotUseSemicolons)
+- [do-not-use-semicolons](#do-not-use-semicolons)
 - [documentation-parameters](#documentation-parameters)
-- [DontRepeatTypeInStaticProperties](#DontRepeatTypeInStaticProperties)
+- [dont-repeat-type-in-static-properties](#dont-repeat-type-in-static-properties)
 - [explicit-property-type](#explicit-property-type)
-- [FileScopedDeclarationPrivacy](#FileScopedDeclarationPrivacy)
+- [file-scoped-declaration-privacy](#file-scoped-declaration-privacy)
 - [final-newline](#final-newline)
-- [FullyIndirectEnum](#FullyIndirectEnum)
-- [GroupNumericLiterals](#GroupNumericLiterals)
+- [fully-indirect-enum](#fully-indirect-enum)
+- [group-numeric-literals](#group-numeric-literals)
 - [guard-complex-else-block](#guard-complex-else-block)
 - [guard-condition-on-keyword-line](#guard-condition-on-keyword-line)
 - [guard-split-else-block](#guard-split-else-block)
 - [guard-trivial-else-block](#guard-trivial-else-block)
 - [guard-two-line](#guard-two-line)
-- [IdentifiersMustBeASCII](#IdentifiersMustBeASCII)
+- [identifiers-must-be-ascii](#identifiers-must-be-ascii)
 - [if-chain-separation](#if-chain-separation)
 - [if-expression-assignment](#if-expression-assignment)
 - [if-multiline-conditions](#if-multiline-conditions)
 - [legacy-reduce-into](#legacy-reduce-into)
 - [legacy-view-store](#legacy-view-store)
-- [NeverForceUnwrap](#NeverForceUnwrap)
-- [NeverUseForceTry](#NeverUseForceTry)
-- [NeverUseImplicitlyUnwrappedOptionals](#NeverUseImplicitlyUnwrappedOptionals)
-- [NoAccessLevelOnExtensionDeclaration](#NoAccessLevelOnExtensionDeclaration)
-- [NoAssignmentInExpressions](#NoAssignmentInExpressions)
-- [NoBlockComments](#NoBlockComments)
-- [NoCasesWithOnlyFallthrough](#NoCasesWithOnlyFallthrough)
-- [NoEmptyLinesOpeningClosingBraces](#NoEmptyLinesOpeningClosingBraces)
-- [NoEmptyTrailingClosureParentheses](#NoEmptyTrailingClosureParentheses)
-- [NoLabelsInCasePatterns](#NoLabelsInCasePatterns)
-- [NoLeadingUnderscores](#NoLeadingUnderscores)
-- [NoParensAroundConditions](#NoParensAroundConditions)
-- [NoPlaygroundLiterals](#NoPlaygroundLiterals)
-- [NoVoidReturnOnFunctionSignature](#NoVoidReturnOnFunctionSignature)
-- [OmitExplicitReturns](#OmitExplicitReturns)
-- [OneCasePerLine](#OneCasePerLine)
-- [OneVariableDeclarationPerLine](#OneVariableDeclarationPerLine)
-- [OnlyOneTrailingClosureArgument](#OnlyOneTrailingClosureArgument)
-- [OrderedImports](#OrderedImports)
+- [never-force-unwrap](#never-force-unwrap)
+- [never-use-force-try](#never-use-force-try)
+- [never-use-implicitly-unwrapped-optionals](#never-use-implicitly-unwrapped-optionals)
+- [no-access-level-on-extension-declaration](#no-access-level-on-extension-declaration)
+- [no-assignment-in-expressions](#no-assignment-in-expressions)
+- [no-block-comments](#no-block-comments)
+- [no-cases-with-only-fallthrough](#no-cases-with-only-fallthrough)
+- [no-empty-lines-opening-closing-braces](#no-empty-lines-opening-closing-braces)
+- [no-empty-trailing-closure-parentheses](#no-empty-trailing-closure-parentheses)
+- [no-labels-in-case-patterns](#no-labels-in-case-patterns)
+- [no-leading-underscores](#no-leading-underscores)
+- [no-parens-around-conditions](#no-parens-around-conditions)
+- [no-playground-literals](#no-playground-literals)
+- [no-void-return-on-function-signature](#no-void-return-on-function-signature)
+- [omit-explicit-returns](#omit-explicit-returns)
+- [one-case-per-line](#one-case-per-line)
+- [one-variable-declaration-per-line](#one-variable-declaration-per-line)
+- [only-one-trailing-closure-argument](#only-one-trailing-closure-argument)
+- [ordered-imports](#ordered-imports)
 - [pattern-let](#pattern-let)
 - [reduce-switch](#reduce-switch)
 - [reducer-action-equatable](#reducer-action-equatable)
 - [reducer-name-suffix](#reducer-name-suffix)
-- [ReplaceForEachWithForLoop](#ReplaceForEachWithForLoop)
-- [ReturnVoidInsteadOfEmptyTuple](#ReturnVoidInsteadOfEmptyTuple)
-- [SwiftTestingNamingConventions](#SwiftTestingNamingConventions)
+- [replace-for-each-with-for-loop](#replace-for-each-with-for-loop)
+- [return-void-instead-of-empty-tuple](#return-void-instead-of-empty-tuple)
+- [swift-testing-naming-conventions](#swift-testing-naming-conventions)
 - [swiftui-state-qualified](#swiftui-state-qualified)
 - [switch-case-layout](#switch-case-layout)
 - [switch-case-separation](#switch-case-separation)
@@ -75,16 +75,16 @@ Here's the list of available rules:
 - [ternary-nesting](#ternary-nesting)
 - [trailing-operator](#trailing-operator)
 - [trailing-whitespace](#trailing-whitespace)
-- [TypeNamesShouldBeCapitalized](#TypeNamesShouldBeCapitalized)
-- [UseEarlyExits](#UseEarlyExits)
-- [UseExplicitNilCheckInConditions](#UseExplicitNilCheckInConditions)
-- [UseLetInEveryBoundCaseVariable](#UseLetInEveryBoundCaseVariable)
-- [UseShorthandTypeNames](#UseShorthandTypeNames)
-- [UseSingleLinePropertyGetter](#UseSingleLinePropertyGetter)
-- [UseSynthesizedInitializer](#UseSynthesizedInitializer)
-- [UseTripleSlashForDocumentationComments](#UseTripleSlashForDocumentationComments)
-- [UseWhereClausesInForLoops](#UseWhereClausesInForLoops)
-- [ValidateDocumentationComments](#ValidateDocumentationComments)
+- [type-names-should-be-capitalized](#type-names-should-be-capitalized)
+- [use-early-exits](#use-early-exits)
+- [use-explicit-nil-check-in-conditions](#use-explicit-nil-check-in-conditions)
+- [use-let-in-every-bound-case-variable](#use-let-in-every-bound-case-variable)
+- [use-shorthand-type-names](#use-shorthand-type-names)
+- [use-single-line-property-getter](#use-single-line-property-getter)
+- [use-synthesized-initializer](#use-synthesized-initializer)
+- [use-triple-slash-for-documentation-comments](#use-triple-slash-for-documentation-comments)
+- [use-where-clauses-in-for-loops](#use-where-clauses-in-for-loops)
+- [validate-documentation-comments](#validate-documentation-comments)
 
 ### action-domains
 
@@ -99,15 +99,15 @@ Lint: Reports the `Action` enum's name.
 
 `action-domains` is a linter-only rule.
 
-### AllPublicDeclarationsHaveDocumentation
+### all-public-declarations-have-documentation
 
 All public or open declarations must have a top-level documentation comment.
 
 Lint: If a public declaration is missing a documentation comment, a lint error is raised.
 
-`AllPublicDeclarationsHaveDocumentation` is a linter-only rule.
+`all-public-declarations-have-documentation` is a linter-only rule.
 
-### AlwaysUseLiteralForEmptyCollectionInit
+### always-use-literal-for-empty-collection-init
 
 Never use `[<Type>]()` syntax. In call sites that should be replaced with `[]`,
 for initializations use explicit type combined with empty array literal `let _: [<Type>] = []`
@@ -116,9 +116,9 @@ Static properties of a type that return that type should not include a reference
 Lint:  Non-literal empty array initialization will yield a lint error.
 Format: All invalid use sites would be related with empty literal (with or without explicit type annotation).
 
-`AlwaysUseLiteralForEmptyCollectionInit` rule can format your code automatically.
+`always-use-literal-for-empty-collection-init` rule can format your code automatically.
 
-### AlwaysUseLowerCamelCase
+### always-use-lower-camel-case
 
 All values should be written in lower camel-case (`lowerCamelCase`).
 Underscores (except at the beginning of an identifier) are disallowed.
@@ -133,16 +133,16 @@ functions are functions that either:
 Lint: If an identifier contains underscores or begins with a capital letter, a lint error is
       raised.
 
-`AlwaysUseLowerCamelCase` is a linter-only rule.
+`always-use-lower-camel-case` is a linter-only rule.
 
-### AmbiguousTrailingClosureOverload
+### ambiguous-trailing-closure-overload
 
 Overloads with only a closure argument should not be disambiguated by parameter labels.
 
 Lint: If two overloaded functions with one closure parameter appear in the same scope, a lint
       error is raised.
 
-`AmbiguousTrailingClosureOverload` is a linter-only rule.
+`ambiguous-trailing-closure-overload` is a linter-only rule.
 
 ### argument-alignment
 
@@ -219,21 +219,21 @@ line with the previous one is reported but not moved.
 
 `attributed-declaration-spacing` rule can format your code automatically.
 
-### AvoidRetroactiveConformances
+### avoid-retroactive-conformances
 
 `@retroactive` conformances are forbidden.
 
 Lint: Using `@retroactive` results in a lint error.
 
-`AvoidRetroactiveConformances` is a linter-only rule.
+`avoid-retroactive-conformances` is a linter-only rule.
 
-### BeginDocumentationCommentWithOneLineSummary
+### begin-documentation-comment-with-one-line-summary
 
 All documentation comments must begin with a one-line summary of the declaration.
 
 Lint: If a comment does not begin with a single-line summary, a lint error is raised.
 
-`BeginDocumentationCommentWithOneLineSummary` is a linter-only rule.
+`begin-documentation-comment-with-one-line-summary` is a linter-only rule.
 
 ### comment-spacing
 
@@ -273,7 +273,7 @@ Lint: Reports the first line of the span. Where the paragraphs are is for the au
 
 `dense-span` is a linter-only rule.
 
-### DoNotUseSemicolons
+### do-not-use-semicolons
 
 Semicolons should not be present in Swift code.
 
@@ -281,7 +281,7 @@ Lint: If a semicolon appears anywhere, a lint error is raised.
 
 Format: All semicolons will be replaced with line breaks.
 
-`DoNotUseSemicolons` rule can format your code automatically.
+`do-not-use-semicolons` rule can format your code automatically.
 
 ### documentation-parameters
 
@@ -298,7 +298,7 @@ opposite with one parameter, so the fork turns it off.
 
 `documentation-parameters` is a linter-only rule.
 
-### DontRepeatTypeInStaticProperties
+### dont-repeat-type-in-static-properties
 
 Static properties of a type that return that type should not include a reference to their type.
 
@@ -308,7 +308,7 @@ the type contains a namespace (i.e. `UIColor`) the namespace is ignored;
 
 Lint: Static properties of a type that return that type will yield a lint error.
 
-`DontRepeatTypeInStaticProperties` is a linter-only rule.
+`dont-repeat-type-in-static-properties` is a linter-only rule.
 
 ### explicit-property-type
 
@@ -333,7 +333,7 @@ Lint: Reports the property's name. The type is the compiler's to infer, not the 
 
 `explicit-property-type` is a linter-only rule.
 
-### FileScopedDeclarationPrivacy
+### file-scoped-declaration-privacy
 
 Declarations at file scope with effective private access should be consistently declared as
 either `fileprivate` or `private`, determined by configuration.
@@ -344,7 +344,7 @@ Lint: If a file-scoped declaration has formal access opposite to the desired acc
 Format: File-scoped declarations that have formal access opposite to the desired access level in
         the formatter's configuration will have their access level changed.
 
-`FileScopedDeclarationPrivacy` rule can format your code automatically.
+`file-scoped-declaration-privacy` rule can format your code automatically.
 
 ### final-newline
 
@@ -358,7 +358,7 @@ Format: Ends the file with one line break, of the kind the file already uses.
 
 `final-newline` rule can format your code automatically.
 
-### FullyIndirectEnum
+### fully-indirect-enum
 
 If all cases of an enum are `indirect`, the entire enum should be marked `indirect`.
 
@@ -368,9 +368,9 @@ Lint: If every case of an enum is `indirect`, but the enum itself is not, a lint
 Format: Enums where all cases are `indirect` will be rewritten such that the enum is marked
         `indirect`, and each case is not.
 
-`FullyIndirectEnum` rule can format your code automatically.
+`fully-indirect-enum` rule can format your code automatically.
 
-### GroupNumericLiterals
+### group-numeric-literals
 
 Numeric literals should be grouped with `_`s to delimit common separators.
 
@@ -385,7 +385,7 @@ TODO: Minimum numeric literal length bounds and numeric groupings have been sele
 these could be reevaluated.
 TODO: Handle floating point literals.
 
-`GroupNumericLiterals` rule can format your code automatically.
+`group-numeric-literals` rule can format your code automatically.
 
 ### guard-complex-else-block
 
@@ -534,13 +534,13 @@ Format: Moves `else` to the next line, at the guard's indentation.
 
 `guard-two-line` rule can format your code automatically.
 
-### IdentifiersMustBeASCII
+### identifiers-must-be-ascii
 
 All identifiers must be ASCII.
 
 Lint: If an identifier contains non-ASCII characters, a lint error is raised.
 
-`IdentifiersMustBeASCII` is a linter-only rule.
+`identifiers-must-be-ascii` is a linter-only rule.
 
 ### if-chain-separation
 
@@ -613,7 +613,7 @@ Lint: Reports each `ViewStore` or `WithViewStore` identifier.
 
 `legacy-view-store` is a linter-only rule.
 
-### NeverForceUnwrap
+### never-force-unwrap
 
 Force-unwraps are strongly discouraged and must be documented.
 
@@ -623,9 +623,9 @@ This rule does not apply to test code, defined as code which:
 
 Lint: If a force unwrap is used, a lint warning is raised.
 
-`NeverForceUnwrap` is a linter-only rule.
+`never-force-unwrap` is a linter-only rule.
 
-### NeverUseForceTry
+### never-use-force-try
 
 Force-try (`try!`) is forbidden.
 
@@ -637,9 +637,9 @@ Lint: Using `try!` results in a lint error.
 
 TODO: Create exception for NSRegularExpression
 
-`NeverUseForceTry` is a linter-only rule.
+`never-use-force-try` is a linter-only rule.
 
-### NeverUseImplicitlyUnwrappedOptionals
+### never-use-implicitly-unwrapped-optionals
 
 Implicitly unwrapped optionals (e.g. `var s: String!`) are forbidden.
 
@@ -653,9 +653,9 @@ TODO: Create exceptions for other UI elements (ex: viewDidLoad)
 
 Lint: Declaring a property with an implicitly unwrapped type yields a lint error.
 
-`NeverUseImplicitlyUnwrappedOptionals` is a linter-only rule.
+`never-use-implicitly-unwrapped-optionals` is a linter-only rule.
 
-### NoAccessLevelOnExtensionDeclaration
+### no-access-level-on-extension-declaration
 
 Specifying an access level for an extension declaration is forbidden.
 
@@ -667,9 +667,9 @@ Format: The access level is removed from the extension declaration and is added 
         For a nested protocol, the access level is added to the protocol declaration itself and
         not to its requirements, which implicitly have the protocol's access level.
 
-`NoAccessLevelOnExtensionDeclaration` rule can format your code automatically.
+`no-access-level-on-extension-declaration` rule can format your code automatically.
 
-### NoAssignmentInExpressions
+### no-assignment-in-expressions
 
 Assignment expressions must be their own statements.
 
@@ -682,17 +682,17 @@ Lint: If an assignment expression is found in a position other than a standalone
 Format: A `return` statement containing an assignment expression is expanded into two separate
         statements.
 
-`NoAssignmentInExpressions` rule can format your code automatically.
+`no-assignment-in-expressions` rule can format your code automatically.
 
-### NoBlockComments
+### no-block-comments
 
 Block comments should be avoided in favor of line comments.
 
 Lint: If a block comment appears, a lint error is raised.
 
-`NoBlockComments` is a linter-only rule.
+`no-block-comments` is a linter-only rule.
 
-### NoCasesWithOnlyFallthrough
+### no-cases-with-only-fallthrough
 
 Cases that contain only the `fallthrough` statement are forbidden.
 
@@ -701,9 +701,9 @@ Lint: Cases containing only the `fallthrough` statement yield a lint error.
 Format: The fallthrough `case` is added as a prefix to the next case unless the next case is
         `default`; in that case, the fallthrough `case` is deleted.
 
-`NoCasesWithOnlyFallthrough` rule can format your code automatically.
+`no-cases-with-only-fallthrough` rule can format your code automatically.
 
-### NoEmptyLinesOpeningClosingBraces
+### no-empty-lines-opening-closing-braces
 
 Empty lines are forbidden after opening braces and before closing braces.
 
@@ -711,9 +711,9 @@ Lint: Empty lines after opening braces and before closing braces yield a lint er
 
 Format: Empty lines after opening braces and before closing braces will be removed.
 
-`NoEmptyLinesOpeningClosingBraces` rule can format your code automatically.
+`no-empty-lines-opening-closing-braces` rule can format your code automatically.
 
-### NoEmptyTrailingClosureParentheses
+### no-empty-trailing-closure-parentheses
 
 Function calls with no arguments and a trailing closure should not have empty parentheses.
 
@@ -722,9 +722,9 @@ Lint: If a function call with a trailing closure has an empty argument list with
 
 Format: Empty parentheses in function calls with trailing closures will be removed.
 
-`NoEmptyTrailingClosureParentheses` rule can format your code automatically.
+`no-empty-trailing-closure-parentheses` rule can format your code automatically.
 
-### NoLabelsInCasePatterns
+### no-labels-in-case-patterns
 
 Redundant labels are forbidden in case patterns.
 
@@ -735,9 +735,9 @@ Lint: Using a label in a case statement yields a lint error unless the label doe
 
 Format: Redundant labels in case patterns are removed.
 
-`NoLabelsInCasePatterns` rule can format your code automatically.
+`no-labels-in-case-patterns` rule can format your code automatically.
 
-### NoLeadingUnderscores
+### no-leading-underscores
 
 Identifiers in declarations and patterns should not have leading underscores.
 
@@ -750,9 +750,9 @@ sites.
 
 Lint: Declaring an identifier with a leading underscore yields a lint error.
 
-`NoLeadingUnderscores` is a linter-only rule.
+`no-leading-underscores` is a linter-only rule.
 
-### NoParensAroundConditions
+### no-parens-around-conditions
 
 Enforces rules around parentheses in conditions or matched expressions.
 
@@ -767,18 +767,18 @@ Format: Parentheses around such expressions are removed, if they do not cause a 
         Specifically, parentheses are allowed if and only if the expression contains a function
         call with a trailing closure.
 
-`NoParensAroundConditions` rule can format your code automatically.
+`no-parens-around-conditions` rule can format your code automatically.
 
-### NoPlaygroundLiterals
+### no-playground-literals
 
 The playground literals (`#colorLiteral`, `#fileLiteral`, and `#imageLiteral`) are forbidden.
 
 Lint: Using a playground literal will yield a lint error with a suggestion of an API to replace
 it.
 
-`NoPlaygroundLiterals` is a linter-only rule.
+`no-playground-literals` is a linter-only rule.
 
-### NoVoidReturnOnFunctionSignature
+### no-void-return-on-function-signature
 
 Functions that return `()` or `Void` should omit the return signature.
 
@@ -787,9 +787,9 @@ Lint: Function declarations that explicitly return `()` or `Void` will yield a l
 Format: Function declarations with explicit returns of `()` or `Void` will have their return
         signature stripped.
 
-`NoVoidReturnOnFunctionSignature` rule can format your code automatically.
+`no-void-return-on-function-signature` rule can format your code automatically.
 
-### OmitExplicitReturns
+### omit-explicit-returns
 
 Single-expression functions, closures, subscripts can omit `return` statement.
 
@@ -798,9 +798,9 @@ Lint: `func <name>() { return ... }` and similar single expression constructs wi
 Format: `func <name>() { return ... }` constructs will be replaced with
         equivalent `func <name>() { ... }` constructs.
 
-`OmitExplicitReturns` rule can format your code automatically.
+`omit-explicit-returns` rule can format your code automatically.
 
-### OneCasePerLine
+### one-case-per-line
 
 Each enum case with associated values or a raw value should appear in its own case declaration.
 
@@ -810,9 +810,9 @@ Lint: If a single `case` declaration declares multiple cases, and any of them ha
 Format: All case declarations with associated values or raw values will be moved to their own
         case declarations.
 
-`OneCasePerLine` rule can format your code automatically.
+`one-case-per-line` rule can format your code automatically.
 
-### OneVariableDeclarationPerLine
+### one-variable-declaration-per-line
 
 Each variable declaration, with the exception of tuple destructuring, should
 declare 1 variable.
@@ -824,18 +824,18 @@ Format: If a variable declaration declares multiple variables, it will be
 split into multiple declarations, each declaring one of the variables, as
 long as the result would still be syntactically valid.
 
-`OneVariableDeclarationPerLine` rule can format your code automatically.
+`one-variable-declaration-per-line` rule can format your code automatically.
 
-### OnlyOneTrailingClosureArgument
+### only-one-trailing-closure-argument
 
 Function calls should never mix normal closure arguments and trailing closures.
 
 Lint: If a function call with a trailing closure also contains a non-trailing closure argument,
       a lint error is raised.
 
-`OnlyOneTrailingClosureArgument` is a linter-only rule.
+`only-one-trailing-closure-argument` is a linter-only rule.
 
-### OrderedImports
+### ordered-imports
 
 Imports must be lexicographically ordered and (optionally) logically grouped at the top of each source file.
 The order of the import groups is 1) regular imports, 2) declaration imports, 3) @\_implementationOnly
@@ -854,7 +854,7 @@ Lint: If an import appears anywhere other than the beginning of the file it resi
 
 Format: Imports will be reordered and (optionally) grouped at the top of the file.
 
-`OrderedImports` rule can format your code automatically.
+`ordered-imports` rule can format your code automatically.
 
 ### pattern-let
 
@@ -917,15 +917,15 @@ Lint: Reports the type's name.
 
 `reducer-name-suffix` is a linter-only rule.
 
-### ReplaceForEachWithForLoop
+### replace-for-each-with-for-loop
 
 Replace `forEach` with `for-in` loop unless its argument is a function reference.
 
 Lint:  invalid use of `forEach` yield will yield a lint error.
 
-`ReplaceForEachWithForLoop` is a linter-only rule.
+`replace-for-each-with-for-loop` is a linter-only rule.
 
-### ReturnVoidInsteadOfEmptyTuple
+### return-void-instead-of-empty-tuple
 
 Return `Void`, not `()`, in signatures.
 
@@ -936,9 +936,9 @@ Lint: Returning `()` in a signature yields a lint error.
 
 Format: `-> ()` is replaced with `-> Void`
 
-`ReturnVoidInsteadOfEmptyTuple` rule can format your code automatically.
+`return-void-instead-of-empty-tuple` rule can format your code automatically.
 
-### SwiftTestingNamingConventions
+### swift-testing-naming-conventions
 
 Enforces naming conventions for code that uses Swift Testing.
 
@@ -962,7 +962,7 @@ opt-in, because it is a no-op until at least one of these options is set to
 
 Lint: Violating these rules yields a lint error.
 
-`SwiftTestingNamingConventions` is a linter-only rule.
+`swift-testing-naming-conventions` is a linter-only rule.
 
 ### swiftui-state-qualified
 
@@ -1139,15 +1139,15 @@ Format: Removes the whitespace.
 
 `trailing-whitespace` rule can format your code automatically.
 
-### TypeNamesShouldBeCapitalized
+### type-names-should-be-capitalized
 
 `struct`, `class`, `enum` and `protocol` declarations should have a capitalized name.
 
 Lint:  Types with un-capitalized names will yield a lint error.
 
-`TypeNamesShouldBeCapitalized` is a linter-only rule.
+`type-names-should-be-capitalized` is a linter-only rule.
 
-### UseEarlyExits
+### use-early-exits
 
 Early exits should be used whenever possible.
 
@@ -1179,9 +1179,9 @@ Lint: `if ... else { return/throw/break/continue }` constructs will yield a lint
 Format: `if ... else { return/throw/break/continue }` constructs will be replaced with
         equivalent `guard ... else { return/throw/break/continue }` constructs.
 
-`UseEarlyExits` rule can format your code automatically.
+`use-early-exits` rule can format your code automatically.
 
-### UseExplicitNilCheckInConditions
+### use-explicit-nil-check-in-conditions
 
 When checking an optional value for `nil`-ness, prefer writing an explicit `nil` check rather
 than binding and immediately discarding the value.
@@ -1197,9 +1197,9 @@ Lint: `let _ = expr` inside a condition list will yield a lint error.
 
 Format: `let _ = expr` inside a condition list will be replaced by `expr != nil`.
 
-`UseExplicitNilCheckInConditions` rule can format your code automatically.
+`use-explicit-nil-check-in-conditions` rule can format your code automatically.
 
-### UseLetInEveryBoundCaseVariable
+### use-let-in-every-bound-case-variable
 
 Every variable bound in a `case` pattern must have its own `let/var`.
 
@@ -1211,9 +1211,9 @@ Lint: `case let .identifier(...)` will yield a lint error.
 Format: `case let .identifier(x, y)` will be replaced by
 `case .identifier(let x, let y)`.
 
-`UseLetInEveryBoundCaseVariable` rule can format your code automatically.
+`use-let-in-every-bound-case-variable` rule can format your code automatically.
 
-### UseShorthandTypeNames
+### use-shorthand-type-names
 
 Shorthand type forms must be used wherever possible.
 
@@ -1223,9 +1223,9 @@ Lint: Using a non-shorthand form (e.g. `Array<Element>`) yields a lint error unl
 Format: Where possible, shorthand types replace long form types; e.g. `Array<Element>` is
         converted to `[Element]`.
 
-`UseShorthandTypeNames` rule can format your code automatically.
+`use-shorthand-type-names` rule can format your code automatically.
 
-### UseSingleLinePropertyGetter
+### use-single-line-property-getter
 
 Read-only computed properties must use implicit `get` blocks.
 
@@ -1233,9 +1233,9 @@ Lint: Read-only computed properties with explicit `get` blocks yield a lint erro
 
 Format: Explicit `get` blocks are rendered implicit by removing the `get`.
 
-`UseSingleLinePropertyGetter` rule can format your code automatically.
+`use-single-line-property-getter` rule can format your code automatically.
 
-### UseSynthesizedInitializer
+### use-synthesized-initializer
 
 When possible, the synthesized `struct` initializer should be used.
 
@@ -1245,9 +1245,9 @@ synthesized initializer is forbidden.
 Lint: (Non-public) memberwise initializers with the same structure as the synthesized
       initializer will yield a lint error.
 
-`UseSynthesizedInitializer` is a linter-only rule.
+`use-synthesized-initializer` is a linter-only rule.
 
-### UseTripleSlashForDocumentationComments
+### use-triple-slash-for-documentation-comments
 
 Documentation comments must use the `///` form.
 
@@ -1259,9 +1259,9 @@ Format: If a doc block comment appears on its own on a line, or if a doc block c
         multiple lines without appearing on the same line as code, it will be replaced with
         multiple doc line comments.
 
-`UseTripleSlashForDocumentationComments` rule can format your code automatically.
+`use-triple-slash-for-documentation-comments` rule can format your code automatically.
 
-### UseWhereClausesInForLoops
+### use-where-clauses-in-for-loops
 
 `for` loops that consist of a single `if` statement must use `where` clauses instead.
 
@@ -1270,9 +1270,9 @@ Lint: `for` loops that consist of a single `if` statement yield a lint error.
 Format: `for` loops that consist of a single `if` statement have the conditional of that
         statement factored out to a `where` clause.
 
-`UseWhereClausesInForLoops` rule can format your code automatically.
+`use-where-clauses-in-for-loops` rule can format your code automatically.
 
-### ValidateDocumentationComments
+### validate-documentation-comments
 
 Documentation comments must be complete and valid.
 
@@ -1281,4 +1281,4 @@ Documentation comments must be complete and valid.
 Lint: Documentation comments that are incomplete (e.g. missing parameter documentation) or
       invalid (uses `Parameters` when there is only one parameter) will yield a lint error.
 
-`ValidateDocumentationComments` is a linter-only rule.
+`validate-documentation-comments` is a linter-only rule.

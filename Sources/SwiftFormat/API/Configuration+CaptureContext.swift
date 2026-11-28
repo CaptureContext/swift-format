@@ -71,12 +71,16 @@ extension Configuration {
 		"UseWhereClausesInForLoops": (false, "not in the guide"),
 	]
 
+	/// The names of the fork's own rules, as opposed to upstream's.
+	public static var captureContextRuleNames: Set<String> { RuleRegistry.captureContextRules }
+
 	/// The fork's default rule enablements: upstream's registry with the decisions above applied.
 	public static var captureContextRuleEnablements: [String: Bool] {
 		var rules: [String: Bool] = defaultRuleEnablements
 
-		for (name, decision) in captureContextUpstreamRuleDecisions where rules[name] != nil {
-			rules[name] = decision.enabled
+		for (name, decision) in captureContextUpstreamRuleDecisions {
+			let canonical: String = RuleNames.canonical(name)
+			if rules[canonical] != nil { rules[canonical] = decision.enabled }
 		}
 
 		return rules

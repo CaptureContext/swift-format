@@ -280,7 +280,8 @@ private class RuleStatusCollectionVisitor: SyntaxVisitor {
     let rules = matchedRuleNames.split(separator: ",")
       .map { $0.trimmingCharacters(in: .whitespaces) }
       .filter { $0.count > 0 }
-    return .subset(ruleNames: rules)
+    // CaptureContext fork: upstream type names name the kebab-case rules they alias.
+    return .subset(ruleNames: rules.map(RuleNames.canonical))
   }
 
   /// Returns the list of line comments in the given trivia that are on a line by themselves

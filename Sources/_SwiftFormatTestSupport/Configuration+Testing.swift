@@ -24,9 +24,9 @@ extension Configuration {
   /// will be implicitly relying on the real default.
   public static var forTesting: Configuration {
     var config = Configuration()
-    // Upstream tests describe upstream's rules; the CaptureContext rules (kebab-case names) are off.
+    // Upstream tests describe upstream's rules; the CaptureContext rules are off.
     config.rules = Configuration.defaultRuleEnablements.mapValues { $0 }
-    for name in config.rules.keys where name.contains("-") { config.rules[name] = false }
+    for name in Configuration.captureContextRuleNames { config.rules[name] = false }
     config.maximumBlankLines = 1
     config.lineLength = 100
     config.tabWidth = 8

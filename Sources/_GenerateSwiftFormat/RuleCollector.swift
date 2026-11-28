@@ -38,6 +38,9 @@ import SwiftSyntax
 
     /// Indicates whether the rule is disabled by default, i.e. requires opting in to use it.
     let isOptIn: Bool
+
+    /// Whether the rule is one of the CaptureContext fork's, in `Rules/CaptureContext`.
+    let isCaptureContextRule: Bool
   }
 
   /// A list of all rules that can lint (thus also including format rules) found in the code base.
@@ -71,7 +74,7 @@ import SwiftSyntax
       let sourceFile = Parser.parse(source: fileInput)
 
       for statement in sourceFile.statements {
-        guard let detectedRule = self.detectedRule(at: statement) else { continue }
+        guard let detectedRule = self.detectedRule(at: statement, isCaptureContextRule: baseName.hasPrefix("CaptureContext/")) else { continue }
 
         if detectedRule.canFormat {
           // Format rules just get added to their own list; we run them each over the entire tree in
@@ -91,7 +94,7 @@ import SwiftSyntax
   }
 
   /// Determine the rule kind for the declaration in the given statement, if any.
-  private func detectedRule(at statement: CodeBlockItemSyntax) -> DetectedRule? {
+  private func detectedRule(at statement: CodeBlockItemSyntax, isCaptureContextRule: Bool) -> DetectedRule? {
     let typeName: String
     let members: MemberBlockItemListSyntax
     let maybeInheritanceClause: InheritanceClauseSyntax?
@@ -155,7 +158,8 @@ import SwiftSyntax
         description: description?.text,
         visitedNodes: visitedNodes,
         canFormat: canFormat,
-        isOptIn: ruleType.isOptIn
+        isOptIn: ruleType.isOptIn,
+        isCaptureContextRule: isCaptureContextRule
       )
     }
 

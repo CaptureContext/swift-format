@@ -145,7 +145,8 @@ public final class Context {
     let ruleName = ruleNameCache[ObjectIdentifier(rule)] ?? R.ruleName
     switch ruleMask.ruleState(ruleName, at: range) {
     case .default:
-      return configuration.rules[ruleName] ?? false
+      // CaptureContext fork: an upstream type name set in code wins, as it is the more specific.
+      return configuration.rules[String(describing: rule)] ?? configuration.rules[ruleName] ?? false
     case .disabled:
       return false
     case .enabled:

@@ -154,8 +154,9 @@ internal struct DisableDirectives {
 				case "configured": rules.formUnion(configured)
 				case "active": rules.formUnion(active)
 				default:
-					known.insert(argument)
-					rules.insert(argument)
+					let name: String = RuleNames.canonical(argument)
+					known.insert(name)
+					rules.insert(name)
 				}
 			}
 

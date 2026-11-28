@@ -47,6 +47,28 @@ import Foundation
     for detectedRule in ruleCollector.allLinters.sorted(by: { $0.ruleName < $1.ruleName }) {
       result += "    \"\(detectedRule.ruleName)\": \(!detectedRule.isOptIn),\n"
     }
+    result += "  ]\n"
+    result += """
+
+      /// CaptureContext fork: upstream type names accepted for the kebab-case rule names.
+      public static let aliases: [String: String] = [
+
+      """
+    for detectedRule in ruleCollector.allLinters.sorted(by: { $0.typeName < $1.typeName })
+    where detectedRule.typeName != detectedRule.ruleName {
+      result += "    \"\(detectedRule.typeName)\": \"\(detectedRule.ruleName)\",\n"
+    }
+    result += "  ]\n"
+    result += """
+
+      /// CaptureContext fork: the rules in `Rules/CaptureContext`, as opposed to upstream's.
+      public static let captureContextRules: Set<String> = [
+
+      """
+    for detectedRule in ruleCollector.allLinters.sorted(by: { $0.ruleName < $1.ruleName })
+    where detectedRule.isCaptureContextRule {
+      result += "    \"\(detectedRule.ruleName)\",\n"
+    }
     result += "  ]\n}\n"
     return result
   }
