@@ -30,9 +30,11 @@ Here's the list of available rules:
 - [final-newline](#final-newline)
 - [FullyIndirectEnum](#FullyIndirectEnum)
 - [GroupNumericLiterals](#GroupNumericLiterals)
+- [guard-complex-else-block](#guard-complex-else-block)
 - [guard-condition-on-keyword-line](#guard-condition-on-keyword-line)
 - [guard-split-else-block](#guard-split-else-block)
 - [guard-trivial-else-block](#guard-trivial-else-block)
+- [guard-two-line](#guard-two-line)
 - [IdentifiersMustBeASCII](#IdentifiersMustBeASCII)
 - [if-chain-separation](#if-chain-separation)
 - [if-expression-assignment](#if-expression-assignment)
@@ -384,6 +386,41 @@ TODO: Handle floating point literals.
 
 `GroupNumericLiterals` rule can format your code automatically.
 
+### guard-complex-else-block
+
+Several statements, a comment, or a statement much longer than the condition get an indented
+`else` block.
+
+Guide: guard-complex-else-block, and guard-two-line's "a short condition under a much longer
+exit" (swift-style control-flow › Guard).
+
+```swift
+// ❌
+guard let self
+else { throw LocalError.somethingUnexpectedHappened }
+
+guard let self else { return nil } // The view closed while loading.
+
+// ✅
+guard let self else {
+	throw LocalError.somethingUnexpectedHappened
+}
+
+guard let self else {
+	// The view closed while loading.
+	return nil
+}
+```
+
+"Much longer" is measured: more than the condition's length plus 16 characters.
+
+Format: Puts each statement on its own line one level in, without semicolons, and moves a
+comment after the closing brace into the block. When `else` is on its own line under a condition
+on the `guard` line, `else {` moves up to the condition. A comment inside the braces is
+reported but not moved.
+
+`guard-complex-else-block` rule can format your code automatically.
+
 ### guard-condition-on-keyword-line
 
 When a guard's conditions take several lines, put the first one on the line after `guard`
@@ -425,24 +462,32 @@ Guide: guard-split-else-block (swift-style control-flow › Guard, "never use th
 
 ```swift
 // ❌
-guard let pattern = loadAHAPPattern(named: "ShieldTransient")
+guard let session = sessions[id]
 else {
-	throw Failure.couldNotLoadAHAPPPattern
+	logger.logError("no session for \(id)")
+	return
+}
+
+// ✅
+guard let session = sessions[id] else {
+	logger.logError("no session for \(id)")
+	return
 }
 ```
 
-Lint: Reports the `else`. There are two fixes, `guard condition else {` or moving the
-conditions below `guard`, and choosing one is a judgement of the guard's weight, so this rule
-doesn't format.
+Format: When the block holds one statement at most 16 characters longer than the condition, it
+goes on the `else` line (`else { throw … }`, the two-line shape). Otherwise `else {` moves up to
+the end of the condition (`condition else {` or `) else {`). Several conditions that start on
+the `guard` line and span lines are `guard-condition-on-keyword-line`'s to fix; this rule only
+reports them.
 
-`guard-split-else-block` is a linter-only rule.
+`guard-split-else-block` rule can format your code automatically.
 
 ### guard-trivial-else-block
 
-A bare `return`, `return nil`, `return .none`, `break` or `continue` stays on the `else`
-line: `else { return }`.
+A block holding one short statement goes back on the `else` line.
 
-Guide: guard-trivial-else-block (swift-style control-flow › Conditional statements, Guard).
+Guide: guard-trivial-else-block (swift-style control-flow › Guard).
 
 ```swift
 // ❌
@@ -454,12 +499,39 @@ guard let self else {
 guard let self else { return nil }
 ```
 
-A block with a comment in it was expanded on purpose and is left alone.
+"Short" is measured: the statement is at most the condition's length plus 16 characters
+(`return`, `return nil`, `return .none`, `break` and `continue` always are). A block with a
+comment was expanded on purpose and is left alone. When the joined guard would be longer than 80
+characters from `guard`, `else { … }` goes on the next line, as `guard-two-line` asks.
 
-Format: Joins the block onto the `else` line. Whether the guard is then too long for one line,
-and should take two (`guard-two-line`), is a judgement of its weight this rule doesn't make.
+`else` on its own line under a condition on the `guard` line is `guard-split-else-block`'s.
+
+Format: Joins the block onto the `else` line.
 
 `guard-trivial-else-block` rule can format your code automatically.
+
+### guard-two-line
+
+A guard too long for one line puts `else { … }` on the next one.
+
+Guide: guard-two-line (swift-style control-flow › Guard, medium guards).
+
+```swift
+// ❌
+guard let first = candidates.first(where: condition) else { throw LocalError.noMatchingCandidatesFound }
+
+// ✅
+guard let first = candidates.first(where: condition)
+else { throw LocalError.noMatchingCandidatesFound }
+```
+
+"Too long" is measured: more than 80 characters from `guard` to the closing brace, not counting
+indentation, so a guard has the same shape at any depth. A shorter two-line guard stays as
+written; the guide allows both.
+
+Format: Moves `else` to the next line, at the guard's indentation.
+
+`guard-two-line` rule can format your code automatically.
 
 ### IdentifiersMustBeASCII
 

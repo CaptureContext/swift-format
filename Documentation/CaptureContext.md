@@ -33,7 +33,10 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | attribute-own-line | format | `attribute-own-line` |
 | attributed-declaration-spacing | format | `attributed-declaration-spacing` |
 | guard-condition-on-keyword-line | format | `guard-condition-on-keyword-line` |
-| guard-trivial-else-block | format | `guard-trivial-else-block` |
+| guard-trivial-else-block | format | `guard-trivial-else-block` (measured, see Guard layout) |
+| guard-two-line | format | `guard-two-line` (measured) |
+| guard-complex-else-block | format | `guard-complex-else-block` (measured) |
+| guard-split-else-block | format | `guard-split-else-block` |
 | pattern-let | format | `pattern-let` |
 | swiftui-state-qualified | format | `swiftui-state-qualified` |
 | switch-case-separation | format | `switch-case-separation` |
@@ -48,7 +51,6 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | documentation-parameters | lint | `documentation-parameters` |
 | explicit-property-type | lint | `explicit-property-type` |
 | function-declarations | lint, partly | `argument-alignment` covers the Objective-C-style shape only |
-| guard-split-else-block | lint | `guard-split-else-block` |
 | if-chain-separation | lint | `if-chain-separation` |
 | if-expression-assignment | lint | `if-expression-assignment` |
 | if-multiline-conditions | lint | `if-multiline-conditions` |
@@ -64,9 +66,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | function-references | not started | |
 | generic-declarations | not started | |
 | golden-path | not started | upstream `UseEarlyExits` is off: its rewrite builds guards for the printer to lay out |
-| guard-complex-else-block | not started | |
 | guard-groups | not started | |
-| guard-two-line | not started | |
 | inlinable-public-api | not started | |
 | modifier-order | not started | |
 | nested-call-hugging | not started | |
@@ -80,7 +80,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | type-on-the-left | not started | |
 | weak-captures | not started | |
 
-12 format (3 partly), 13 lint (3 partly; tab-indentation's whitespace parts also format), 24 not started.
+15 format (3 partly), 12 lint (3 partly; tab-indentation's whitespace parts also format), 22 not started.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,
@@ -152,47 +152,59 @@ Recorded in code in `Sources/SwiftFormat/API/Configuration+CaptureContext.swift`
   printer-free output in two cases (an operator before a comment, and custom operators that stay
   unfolded), so those tests go through `SwiftFormatter` directly.
 
+## Guard layout
+
+Decided 2026-11-28. Two measurements settle the guard pages (guard-trivial-else-block,
+guard-two-line, guard-complex-else-block, guard-split-else-block); `GuardShape` holds them.
+
+- **One line**: `guard … else { … }` stays on one line when it fits in 80 characters, counted from
+  `guard`, without indentation, so a guard has the same shape at any depth. Past that, `else { … }`
+  goes on the next line.
+- **The `else` line**: a single statement stays on one line when it is at most the condition's
+  length plus 16. The condition is the conditions as written on the `guard` line, or the longest
+  condition when they are below `guard`. Longer statements, several statements and comments get a
+  block.
+
+```swift
+// condition 7, statement 22 (+15): one else line
+guard example
+else { return elseStatement() }
+
+// condition 7, statement 32 (+25): a block
+guard example else {
+	return someLongerElseStatement()
+}
+```
+
+| Shape | Rule | Fix |
+| --- | --- | --- |
+| block with one short statement | guard-trivial-else-block | join: `else { statement }`, on the next line if the guard would pass 80 |
+| `else {` alone under a condition on the `guard` line | guard-split-else-block | join if short, otherwise `condition else {` / `) else {` |
+| one-liner over 80 | guard-two-line | `else { … }` to the next line |
+| `else { … }` with a long statement, several statements or a trailing comment | guard-complex-else-block | block, `else {` up to the condition; the comment moves into the block |
+
+A two-line guard that would fit on one line stays two lines: the guide allows both. The guide's ❌
+`guard let pattern = loadAHAPPattern(named: "ShieldTransient") else { return }` is 78 characters,
+so it stays. Each rule produces the shape the others would ask for, so the result doesn't depend on
+their order (tested both ways).
+
+In arx-browser the guard rules report 1,597 guards in 535 files:
+
+| Rule | Findings | Near the threshold |
+| --- | --- | --- |
+| guard-complex-else-block | 791 | 301 are 17–24 characters longer than the condition |
+| guard-two-line | 718 | 448 are 81–90 characters |
+| guard-trivial-else-block | 79 | |
+| guard-condition-on-keyword-line | 6 | |
+| guard-split-else-block | 3 | |
+
 ## Open questions
 
 These depend on judgement the guide leaves to the reader ("balance", "visual weight"). No rule
 invents a threshold for them; each section says what the fork does now and what could settle it.
-Examples marked ❌ and ✅ are the guide's own.
+Examples marked ❌ and ✅ are the guide's own. Guards are settled; see Guard layout.
 
-### 1. Guard shape: one line, two lines or a block
-
-Pages: guard-trivial-else-block, guard-two-line, guard-complex-else-block.
-
-```swift
-guard let self else { return } // ✅ short, trivial exit
-guard let pattern = loadAHAPPattern(named: "ShieldTransient") else { return } // ❌ "too long"
-
-guard let first = candidates.first(where: condition)
-else { throw LocalError.noMatchingCandidatesFound } // ✅ medium: two lines
-
-guard let self
-else { throw LocalError.somthingUnexpectedHappened } // ❌ "else much longer than the condition"
-
-guard let self else {
-	throw LocalError.somthingUnexpectedHappened
-} // ✅ the block balances the weight
-```
-
-The ❌ one-liner is 78 columns, so "too long" isn't a line limit of 80 or 100. The two-liner rule
-is about the ratio between condition and `else`.
-
-What the fork does: `guard-trivial-else-block` joins `else {\n\treturn .none\n}` onto the `else`
-line whatever the length. In arx-browser that produced
-`guard let pending = state.automation.pending[id] else { return .none }` at two tabs in (73
-characters plus indentation).
-
-Options:
-- (a) A column limit for a one-line guard, counting indentation at the tab width; past it the
-  trivial exit goes to `else { … }` on the next line instead.
-- (b) A ratio: `else` body at least as long as the condition means two lines (the guide's
-  `guard let self` / `else { throw … }` ❌ would then be a block).
-- (c) Leave length to the author: the rule only joins, never splits (current).
-
-### 2. When a switch or `if` chain expands
+### 1. When a switch or `if` chain expands
 
 Pages: switch-case-layout, switch-case-separation, if-chain-separation.
 
@@ -227,7 +239,7 @@ Options:
 
 The same applies to `if` chains, which are lint-only today.
 
-### 3. One line or one per line for lists
+### 2. One line or one per line for lists
 
 Pages: argument-alignment, function-declarations, generic-declarations, closure-types,
 nested-call-hugging, read-only-properties.
@@ -260,7 +272,7 @@ Options:
 For read-only properties, `UseSingleLinePropertyGetter` removes `get` only; whether
 `var diameter: Double { radius * 2 }` stays on one line is the same question.
 
-### 4. Leading operators around a multiline group
+### 3. Leading operators around a multiline group
 
 Page: trailing-operator.
 
@@ -290,7 +302,7 @@ The fork moves trailing operators only. A deterministic next step: when any oper
 spans lines, every operator of that chain starts a line at the chain's indentation. Moving the
 group last (the guide's third example) changes evaluation order and stays manual.
 
-### 5. Camel case
+### 4. Camel case
 
 Page: naming. `AlwaysUseLowerCamelCase` reports 44 names in arx-browser:
 
@@ -304,7 +316,7 @@ Questions: is a trailing `_` keyword escape allowed (the guide only mentions `_`
 Should test function names follow camel case? Constants mirroring external symbols? See below for
 swift-casification.
 
-### 6. Upstream rules the guide doesn't mention
+### 5. Upstream rules the guide doesn't mention
 
 Lint counts in arx-browser with each turned on:
 

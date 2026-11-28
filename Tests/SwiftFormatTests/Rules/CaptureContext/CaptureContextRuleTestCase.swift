@@ -68,10 +68,15 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 		findings(in: source, enabling: [rule.ruleName]).compactMap(\.location?.line)
 	}
 
-	/// The rules the arx-browser StyleChecker had: every CaptureContext rule but the whitespace
-	/// rules that replace the pretty-printer's.
+	/// The rules the arx-browser StyleChecker had: every CaptureContext rule but the ones added in
+	/// the fork (the whitespace rules and the measured guard rules).
 	static var styleCheckerRuleNames: Set<String> {
-		captureContextRuleNames.subtracting([TrailingWhitespace.ruleName, FinalNewline.ruleName])
+		captureContextRuleNames.subtracting([
+			TrailingWhitespace.ruleName,
+			FinalNewline.ruleName,
+			GuardTwoLine.ruleName,
+			GuardComplexElseBlock.ruleName,
+		])
 	}
 
 	/// Every StyleChecker rule that reports in `source`, by name.
@@ -80,13 +85,16 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 	}
 
 	/// `source` formatted the way `swift-format format` does with the fork's defaults and only
-	/// `rules` enabled.
+	/// `rules` enabled, run in the order `priorities` gives.
 	final func formatted(
 		_ source: String,
-		enabling rules: Set<String>
+		enabling rules: Set<String>,
+		priorities: [String: Int] = [:]
 	) -> String {
 		var output: String = ""
-		let formatter: SwiftFormatter = .init(configuration: Self.configuration(enabling: rules))
+		var configuration: Configuration = Self.configuration(enabling: rules)
+		configuration.rulePriorities = priorities
+		let formatter: SwiftFormatter = .init(configuration: configuration)
 		try! formatter.format(source: source, assumingFileURL: nil, selection: .infinite, to: &output)
 		return output
 	}

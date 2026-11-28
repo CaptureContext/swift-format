@@ -349,12 +349,10 @@ class LintPipeline: SyntaxVisitor {
   }
 
   override func visit(_ node: GuardStmtSyntax) -> SyntaxVisitorContinueKind {
-    visitIfEnabled(GuardSplitElseBlock.visit, for: node)
     visitIfEnabled(NoParensAroundConditions.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: GuardStmtSyntax) {
-    onVisitPost(rule: GuardSplitElseBlock.self, for: node)
     onVisitPost(rule: NoParensAroundConditions.self, for: node)
   }
 
@@ -524,8 +522,11 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(DocumentationParameters.visit, for: node)
     visitIfEnabled(FileScopedDeclarationPrivacy.visit, for: node)
     visitIfEnabled(FinalNewline.visit, for: node)
+    visitIfEnabled(GuardComplexElseBlock.visit, for: node)
     visitIfEnabled(GuardConditionOnKeywordLine.visit, for: node)
+    visitIfEnabled(GuardSplitElseBlock.visit, for: node)
     visitIfEnabled(GuardTrivialElseBlock.visit, for: node)
+    visitIfEnabled(GuardTwoLine.visit, for: node)
     visitIfEnabled(NeverForceUnwrap.visit, for: node)
     visitIfEnabled(NeverUseForceTry.visit, for: node)
     visitIfEnabled(NeverUseImplicitlyUnwrappedOptionals.visit, for: node)
@@ -547,8 +548,11 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: DocumentationParameters.self, for: node)
     onVisitPost(rule: FileScopedDeclarationPrivacy.self, for: node)
     onVisitPost(rule: FinalNewline.self, for: node)
+    onVisitPost(rule: GuardComplexElseBlock.self, for: node)
     onVisitPost(rule: GuardConditionOnKeywordLine.self, for: node)
+    onVisitPost(rule: GuardSplitElseBlock.self, for: node)
     onVisitPost(rule: GuardTrivialElseBlock.self, for: node)
+    onVisitPost(rule: GuardTwoLine.self, for: node)
     onVisitPost(rule: NeverForceUnwrap.self, for: node)
     onVisitPost(rule: NeverUseForceTry.self, for: node)
     onVisitPost(rule: NeverUseImplicitlyUnwrappedOptionals.self, for: node)
@@ -747,8 +751,11 @@ extension FormatPipeline {
       FormatRuleEntry(name: "attribute-own-line", rewrite: { AttributeOwnLine(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "attributed-declaration-spacing", rewrite: { AttributedDeclarationSpacing(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "final-newline", rewrite: { FinalNewline(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "guard-complex-else-block", rewrite: { GuardComplexElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-condition-on-keyword-line", rewrite: { GuardConditionOnKeywordLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "guard-split-else-block", rewrite: { GuardSplitElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-trivial-else-block", rewrite: { GuardTrivialElseBlock(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "guard-two-line", rewrite: { GuardTwoLine(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "pattern-let", rewrite: { PatternLet(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "swiftui-state-qualified", rewrite: { SwiftUIStateQualified(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "switch-case-separation", rewrite: { SwitchCaseSeparation(context: $0).rewrite($1) }),

@@ -15,6 +15,7 @@ import SwiftSyntax
 internal final class LayoutEdits {
 	private var leading: [SyntaxIdentifier: Trivia] = [:]
 	private var trailing: [SyntaxIdentifier: Trivia] = [:]
+	private var removed: Set<SyntaxIdentifier> = []
 
 	/// The line break inserted lines use: the kind the file already uses.
 	internal let lineBreak: TriviaPiece
@@ -46,7 +47,7 @@ internal final class LayoutEdits {
 		return .newlines(1)
 	}
 
-	internal var isEmpty: Bool { leading.isEmpty && trailing.isEmpty }
+	internal var isEmpty: Bool { leading.isEmpty && trailing.isEmpty && removed.isEmpty }
 
 	/// The leading trivia the token will have, counting edits made so far.
 	internal func leadingTrivia(of token: TokenSyntax) -> Trivia {
@@ -64,6 +65,11 @@ internal final class LayoutEdits {
 
 	internal func setTrailingTrivia(_ trivia: Trivia, of token: TokenSyntax) {
 		trailing[token.id] = trivia
+	}
+
+	/// Removes a statement's semicolon, the one token these edits can remove. Its trivia goes with it.
+	internal func removeToken(_ semicolon: TokenSyntax) {
+		removed.insert(semicolon.id)
 	}
 
 	/// Replaces the whitespace after the last newline of the token's leading trivia, which is the
@@ -87,6 +93,13 @@ internal final class LayoutEdits {
 		init(edits: LayoutEdits) {
 			self.edits = edits
 			super.init(viewMode: .sourceAccurate)
+		}
+
+		override func visit(_ node: CodeBlockItemSyntax) -> CodeBlockItemSyntax {
+			let dropsSemicolon: Bool = node.semicolon.map { edits.removed.contains($0.id) } ?? false
+			var result: CodeBlockItemSyntax = super.visit(node)
+			if dropsSemicolon { result.semicolon = nil }
+			return result
 		}
 
 		override func visit(_ token: TokenSyntax) -> TokenSyntax {

@@ -142,14 +142,29 @@ final class GuardTrivialElseBlockTests: CaptureContextRuleTestCase {
 					service.cleanup()
 					return
 				}
+			}
+			"""
+		)
+	}
 
+	/// The StyleChecker joined only unlabeled exits; measured, `continue outer` (14) is within the
+	/// condition (13) plus 16.
+	func testAShortLabeledContinueJoinsToo() {
+		assertStyleFormatting(
+			GuardTrivialElseBlock.self,
+			input: """
 				outer: for value in values {
-					guard value.isValid else {
+					guard value.isValid 1️⃣else {
 						continue outer
 					}
 				}
-			}
-			"""
+				""",
+			expected: """
+				outer: for value in values {
+					guard value.isValid else { continue outer }
+				}
+				""",
+			findings: [FindingSpec("1️⃣", message: message)]
 		)
 	}
 }
