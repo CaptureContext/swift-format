@@ -580,6 +580,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(SwitchCaseSeparation.visit, for: node)
     visitIfEnabled(TabIndentation.visit, for: node)
     visitIfEnabled(TernaryIndentation.visit, for: node)
+    visitIfEnabled(TrailingClosures.visit, for: node)
     visitIfEnabled(TrailingOperator.visit, for: node)
     visitIfEnabled(TrailingWhitespace.visit, for: node)
     visitIfEnabled(TypeOnTheLeft.visit, for: node)
@@ -619,6 +620,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: SwitchCaseSeparation.self, for: node)
     onVisitPost(rule: TabIndentation.self, for: node)
     onVisitPost(rule: TernaryIndentation.self, for: node)
+    onVisitPost(rule: TrailingClosures.self, for: node)
     onVisitPost(rule: TrailingOperator.self, for: node)
     onVisitPost(rule: TrailingWhitespace.self, for: node)
     onVisitPost(rule: TypeOnTheLeft.self, for: node)
@@ -843,6 +845,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "switch-case-separation", rewrite: { SwitchCaseSeparation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "tab-indentation", rewrite: { TabIndentation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "ternary-indentation", rewrite: { TernaryIndentation(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "trailing-closures", rewrite: { TrailingClosures(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-operator", rewrite: { TrailingOperator(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-whitespace", rewrite: { TrailingWhitespace(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "type-on-the-left", rewrite: { TypeOnTheLeft(context: $0).rewrite($1) }),

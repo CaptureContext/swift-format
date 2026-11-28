@@ -126,8 +126,8 @@ internal struct ListShape {
 	internal let rightParen: TokenSyntax
 	internal let elements: [Syntax]
 
-	/// The elements that count toward the layout: for a call, all but a closure written last,
-	/// which reads like a trailing closure.
+	/// The elements that count toward the layout: for a call, all but the closures written last,
+	/// which read like trailing closures.
 	internal let counted: [Syntax]
 
 	/// How many of the counted elements have a label.
@@ -137,8 +137,9 @@ internal struct ListShape {
 		guard let leftParen = call.leftParen, let rightParen = call.rightParen else { return nil }
 
 		let arguments: [LabeledExprSyntax] = Array(call.arguments)
-		let endsWithClosure: Bool = arguments.last?.expression.is(ClosureExprSyntax.self) == true
-		let counted: [LabeledExprSyntax] = endsWithClosure ? Array(arguments.dropLast()) : arguments
+		// Closures at the end read like trailing closures, and trailing-closures moves them there.
+		let closureCount: Int = arguments.reversed().prefix { $0.expression.is(ClosureExprSyntax.self) }.count
+		let counted: [LabeledExprSyntax] = Array(arguments.dropLast(closureCount))
 
 		self.leftParen = leftParen
 		self.rightParen = rightParen
@@ -151,8 +152,9 @@ internal struct ListShape {
 		guard let leftParen = macro.leftParen, let rightParen = macro.rightParen else { return nil }
 
 		let arguments: [LabeledExprSyntax] = Array(macro.arguments)
-		let endsWithClosure: Bool = arguments.last?.expression.is(ClosureExprSyntax.self) == true
-		let counted: [LabeledExprSyntax] = endsWithClosure ? Array(arguments.dropLast()) : arguments
+		// Closures at the end read like trailing closures, and trailing-closures moves them there.
+		let closureCount: Int = arguments.reversed().prefix { $0.expression.is(ClosureExprSyntax.self) }.count
+		let counted: [LabeledExprSyntax] = Array(arguments.dropLast(closureCount))
 
 		self.leftParen = leftParen
 		self.rightParen = rightParen

@@ -45,15 +45,19 @@ struct FormatRuleEntry {
 }
 
 extension FormatPipeline {
-  /// The rules in the order they run: higher `rulePriorities` value first, rules without one at 0,
-  /// and rules with the same priority by name.
+  /// CaptureContext fork: priorities rules have when the configuration gives them none.
+  /// `trailing-closures` runs first, so the layout rules lay out the call it leaves.
+  static let builtInPriorities: [String: Int] = ["trailing-closures": 10]
+
+  /// The rules in the order they run: higher `rulePriorities` value first (or the built-in one),
+  /// rules without one at 0, and rules with the same priority by name.
   static func ordered(
     _ rules: [FormatRuleEntry],
     priorities: [String: Int]
   ) -> [FormatRuleEntry] {
     rules.sorted { lhs, rhs in
-      let lhsPriority = priorities[lhs.name] ?? 0
-      let rhsPriority = priorities[rhs.name] ?? 0
+      let lhsPriority = priorities[lhs.name] ?? builtInPriorities[lhs.name] ?? 0
+      let rhsPriority = priorities[rhs.name] ?? builtInPriorities[rhs.name] ?? 0
       if lhsPriority != rhsPriority { return lhsPriority > rhsPriority }
       return lhs.name < rhs.name
     }

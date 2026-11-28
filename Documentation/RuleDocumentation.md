@@ -88,6 +88,7 @@ Here's the list of available rules:
 - [tab-indentation](#tab-indentation)
 - [ternary-indentation](#ternary-indentation)
 - [ternary-nesting](#ternary-nesting)
+- [trailing-closures](#trailing-closures)
 - [trailing-operator](#trailing-operator)
 - [trailing-whitespace](#trailing-whitespace)
 - [type-names-should-be-capitalized](#type-names-should-be-capitalized)
@@ -244,7 +245,7 @@ Measured, for a call whose arguments are all on the line of `(`:
 - Otherwise the line, up to `)`, must fit the preferred line limit scaled for the argument
   count: all of it for one argument, half of it for ten or more.
 - An argument that spans lines with more arguments after it breaks the list too.
-A trailing closure, and a closure written as the last argument, is neither counted nor
+A trailing closure, and the closures written as the last arguments, are neither counted nor
 measured. A call already written one argument per line stays so: the rule never joins lines.
 
 When the only argument is a call that breaks, the outer call stays open on its line and the
@@ -1635,6 +1636,55 @@ let symbol: String = isFolder ? (isShared ? (isOpen ? "a" : "b") : "c") : "doc" 
 Lint: Reports the nested ternary's `?` (or the outer one's, for a `then` branch).
 
 `ternary-nesting` is a linter-only rule.
+
+### trailing-closures
+
+A closure that is a call's last argument goes after the parentheses; several closures at the
+end all trail, the first without its label and the rest with theirs.
+
+Guide: trailing-closures (swift-style calls-and-operators › Calls).
+
+```swift
+// ❌
+run(after: 2, perform: {
+	work()
+})
+withAnimation(duration: .seconds(1), body: {
+	text = "\(count + 1)"
+}, completion: {
+	print("animation finished")
+})
+
+// ✅
+run(after: 2) {
+	work()
+}
+withAnimation(duration: .seconds(1)) {
+	text = "\(count + 1)"
+} completion: {
+	print("animation finished")
+}
+```
+
+Closures stay inside the parentheses in the condition of `if`, `guard`, `while` and
+`repeat`, the sequence of `for … in` and the subject of `switch`, where trailing braces read as
+the statement's body; when a non-closure argument follows them; and in a call written one
+argument per line, for a one-line closure with a label (`uniquingKeysWith: { first, _ in
+first }`). A function reference (`child: ToolbarFeature.init`) is not a closure.
+
+Moving the first closure out drops its label, and an unlabeled trailing closure can bind to an
+earlier defaulted closure parameter than the label named: with `f(onStart: (() -> Void)? = nil,
+onEnd: (() -> Void)? = nil)`, `f(onEnd: {})` and `f {}` call different things. That can't be
+seen from syntax, so:
+- Format: moves the closures when the first one has no label, so nothing is lost. A first
+  closure with a label moves only with the `move-labeled-closures` parameter set to `true`
+  (`// format:adjust trailing-closures move-labeled-closures:true`, or `ruleParameters`).
+- Lint: reports the rest: a labeled first closure, only the last of several closures trailing
+  (the label the trailing one needs isn't written anywhere), a later closure without a label, a
+  trailing closure in a condition, and a closure whose lines would need re-indenting or that
+  holds a comment between the closures.
+
+`trailing-closures` rule can format your code automatically.
 
 ### trailing-operator
 

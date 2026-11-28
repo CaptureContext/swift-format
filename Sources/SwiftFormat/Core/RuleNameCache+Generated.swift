@@ -93,6 +93,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(TabIndentation.self): "tab-indentation",
   ObjectIdentifier(TernaryIndentation.self): "ternary-indentation",
   ObjectIdentifier(TernaryNesting.self): "ternary-nesting",
+  ObjectIdentifier(TrailingClosures.self): "trailing-closures",
   ObjectIdentifier(TrailingOperator.self): "trailing-operator",
   ObjectIdentifier(TrailingWhitespace.self): "trailing-whitespace",
   ObjectIdentifier(TypeNamesShouldBeCapitalized.self): "type-names-should-be-capitalized",

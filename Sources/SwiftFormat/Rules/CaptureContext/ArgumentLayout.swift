@@ -37,7 +37,7 @@ import SwiftSyntax
 /// - Otherwise the line, up to `)`, must fit the preferred line limit scaled for the argument
 ///   count: all of it for one argument, half of it for ten or more.
 /// - An argument that spans lines with more arguments after it breaks the list too.
-/// A trailing closure, and a closure written as the last argument, is neither counted nor
+/// A trailing closure, and the closures written as the last arguments, are neither counted nor
 /// measured. A call already written one argument per line stays so: the rule never joins lines.
 ///
 /// When the only argument is a call that breaks, the outer call stays open on its line and the
@@ -177,7 +177,8 @@ private final class ArgumentLayoutPlanner: SyntaxVisitor {
 		if count == 2, list.labeled == 2 { warnings.insert(node.id) }
 
 		// A multiline argument with more arguments after it on its closing line.
-		let spansLinesBeforeOthers: Bool = list.elements.dropLast().contains { $0.trimmedDescription.contains(where: \.isNewline) }
+		// A closure among the closures at the end doesn't count: they trail together.
+		let spansLinesBeforeOthers: Bool = list.counted.prefix(list.elements.count - 1).contains { $0.trimmedDescription.contains(where: \.isNewline) }
 
 		// With other arguments around it, a call that breaks doesn't hug: the list breaks too.
 		let holdsBreakingCall: Bool = list.elements.count > 1 && list.elements.contains(where: containsBreakingCall)

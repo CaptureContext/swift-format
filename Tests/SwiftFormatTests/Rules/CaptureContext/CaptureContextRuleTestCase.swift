@@ -97,6 +97,7 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			SwitchTrue.ruleName,
 			WeakCaptures.ruleName,
 			GenericDeclarations.ruleName,
+			TrailingClosures.ruleName,
 		]
 		return captureContextRuleNames.subtracting(forkAdded)
 	}
@@ -111,11 +112,13 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 	final func formatted(
 		_ source: String,
 		enabling rules: Set<String>,
-		priorities: [String: Int] = [:]
+		priorities: [String: Int] = [:],
+		adjusting adjust: (inout Configuration) -> Void = { _ in }
 	) -> String {
 		var output: String = ""
 		var configuration: Configuration = Self.configuration(enabling: rules)
 		configuration.rulePriorities = priorities
+		adjust(&configuration)
 		let formatter: SwiftFormatter = .init(configuration: configuration)
 		try! formatter.format(source: source, assumingFileURL: nil, selection: .infinite, to: &output)
 		return output
