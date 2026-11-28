@@ -57,6 +57,11 @@ final class StringTests: PrettyPrintTestCase {
       """#
 
     var config = Configuration()
+    // CaptureContext fork: `Configuration()` bypasses the printer and indents with tabs; these
+    // tests exercise the printer with upstream's indentation.
+    config.usePrettyPrinter = true
+    config.indentation = .spaces(2)
+    config.tabWidth = 8
     config.reflowMultilineStringLiterals = .onlyLinesOverLength
     assertPrettyPrintEqual(
       input: input,
@@ -116,6 +121,11 @@ final class StringTests: PrettyPrintTestCase {
       """#
 
     var config = Configuration()
+    // CaptureContext fork: `Configuration()` bypasses the printer and indents with tabs; these
+    // tests exercise the printer with upstream's indentation.
+    config.usePrettyPrinter = true
+    config.indentation = .spaces(2)
+    config.tabWidth = 8
     config.reflowMultilineStringLiterals = .onlyLinesOverLength
     assertPrettyPrintEqual(input: input, expected: expected, linelength: 30, configuration: config)
   }
@@ -150,6 +160,11 @@ final class StringTests: PrettyPrintTestCase {
       """#
 
     var config = Configuration()
+    // CaptureContext fork: `Configuration()` bypasses the printer and indents with tabs; these
+    // tests exercise the printer with upstream's indentation.
+    config.usePrettyPrinter = true
+    config.indentation = .spaces(2)
+    config.tabWidth = 8
     config.reflowMultilineStringLiterals = .onlyLinesOverLength
     assertPrettyPrintEqual(input: input, expected: expected, linelength: 100, configuration: config)
   }
@@ -177,6 +192,11 @@ final class StringTests: PrettyPrintTestCase {
       """#
 
     var config = Configuration()
+    // CaptureContext fork: `Configuration()` bypasses the printer and indents with tabs; these
+    // tests exercise the printer with upstream's indentation.
+    config.usePrettyPrinter = true
+    config.indentation = .spaces(2)
+    config.tabWidth = 8
     config.reflowMultilineStringLiterals = .onlyLinesOverLength
     assertPrettyPrintEqual(input: input, expected: expected, linelength: 100, configuration: config)
   }
@@ -200,6 +220,11 @@ final class StringTests: PrettyPrintTestCase {
       """#
 
     var config = Configuration()
+    // CaptureContext fork: `Configuration()` bypasses the printer and indents with tabs; these
+    // tests exercise the printer with upstream's indentation.
+    config.usePrettyPrinter = true
+    config.indentation = .spaces(2)
+    config.tabWidth = 8
     config.reflowMultilineStringLiterals = .onlyLinesOverLength
     assertPrettyPrintEqual(input: input, expected: expected, linelength: 100, configuration: config)
   }
@@ -301,6 +326,11 @@ final class StringTests: PrettyPrintTestCase {
       """#
 
     var config = Configuration()
+    // CaptureContext fork: `Configuration()` bypasses the printer and indents with tabs; these
+    // tests exercise the printer with upstream's indentation.
+    config.usePrettyPrinter = true
+    config.indentation = .spaces(2)
+    config.tabWidth = 8
     config.reflowMultilineStringLiterals = .onlyLinesOverLength
     assertPrettyPrintEqual(input: input, expected: expected, linelength: 70, configuration: config)
   }
