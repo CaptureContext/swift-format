@@ -73,6 +73,18 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 		Set(findings(in: source, enabling: Self.captureContextRuleNames).map(\.category.description))
 	}
 
+	/// `source` formatted the way `swift-format format` does with the fork's defaults and only
+	/// `rules` enabled.
+	final func formatted(
+		_ source: String,
+		enabling rules: Set<String>
+	) -> String {
+		var output: String = ""
+		let formatter: SwiftFormatter = .init(configuration: Self.configuration(enabling: rules))
+		try! formatter.format(source: source, assumingFileURL: nil, selection: .infinite, to: &output)
+		return output
+	}
+
 	/// Asserts that `rule` formats `input` as `expected` with the fork's indentation, reporting
 	/// `findings`, and that formatting `expected` again changes nothing and reports nothing.
 	final func assertStyleFormatting(

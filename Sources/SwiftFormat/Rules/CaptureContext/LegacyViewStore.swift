@@ -17,7 +17,7 @@ public final class LegacyViewStore: SyntaxLintRule {
 
 	public override class var isOptIn: Bool { true }
 
-	internal static let summary: String = "Don't use `ViewStore` or `WithViewStore`; read the store directly."
+	public static let summary: String = "Don't use `ViewStore` or `WithViewStore`; read the store directly."
 
 	public override func visit(_ token: TokenSyntax) -> SyntaxVisitorContinueKind {
 		guard

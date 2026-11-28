@@ -32,7 +32,7 @@ import SwiftSyntax
 public final class TrailingOperator: SyntaxFormatRule {
 	public override class var ruleName: String { "trailing-operator" }
 
-	internal static let summary: String = "Lead continuation lines with their operators instead of ending a line with one."
+	public static let summary: String = "Lead continuation lines with their operators instead of ending a line with one."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: TrailingOperatorCollector = .init(rule: self)

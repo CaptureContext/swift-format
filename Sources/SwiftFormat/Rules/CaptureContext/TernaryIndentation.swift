@@ -31,7 +31,7 @@ import SwiftSyntax
 public final class TernaryIndentation: SyntaxFormatRule {
 	public override class var ruleName: String { "ternary-indentation" }
 
-	internal static let summary: String = "Align a multiline ternary's `?` and `:` with the line its expression starts on, not with continuation indentation."
+	public static let summary: String = "Align a multiline ternary's `?` and `:` with the line its expression starts on, not with continuation indentation."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: TernaryIndentationCollector = .init(rule: self)

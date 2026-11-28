@@ -29,7 +29,7 @@ import SwiftSyntax
 public final class AttributeOwnLine: SyntaxFormatRule {
 	public override class var ruleName: String { "attribute-own-line" }
 
-	internal static let summary: String = "Put every attribute on its own line."
+	public static let summary: String = "Put every attribute on its own line."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: AttributeOwnLineCollector = .init(rule: self)

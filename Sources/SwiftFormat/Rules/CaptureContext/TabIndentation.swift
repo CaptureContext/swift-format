@@ -19,7 +19,7 @@ import SwiftSyntax
 public final class TabIndentation: SyntaxLintRule {
 	public override class var ruleName: String { "tab-indentation" }
 
-	internal static let summary: String = "Indent with tabs, as `.editorconfig` says."
+	public static let summary: String = "Indent with tabs, as `.editorconfig` says."
 
 	public override func visit(_ node: SourceFileSyntax) -> SyntaxVisitorContinueKind {
 		let file: SourceLines = .init(node)

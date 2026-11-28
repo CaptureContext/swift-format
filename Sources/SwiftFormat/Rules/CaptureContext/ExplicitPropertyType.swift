@@ -28,7 +28,7 @@ import SwiftSyntax
 public final class ExplicitPropertyType: SyntaxLintRule {
 	public override class var ruleName: String { "explicit-property-type" }
 
-	internal static let summary: String = "Give a property an explicit type, unless a property wrapper or macro decides it or the right side names the type of a configuring call."
+	public static let summary: String = "Give a property an explicit type, unless a property wrapper or macro decides it or the right side names the type of a configuring call."
 
 	public override func visit(_ node: VariableDeclSyntax) -> SyntaxVisitorContinueKind {
 		guard node.parent?.is(MemberBlockItemSyntax.self) == true else { return .visitChildren }

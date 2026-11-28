@@ -27,7 +27,7 @@ import SwiftSyntax
 public final class IfMultilineConditions: SyntaxLintRule {
 	public override class var ruleName: String { "if-multiline-conditions" }
 
-	internal static let summary: String = "Avoid multiline boolean condition lists in `if`: keep short conditions on one line, or extract a named local value. A list with a binding may take the guard's layout."
+	public static let summary: String = "Avoid multiline boolean condition lists in `if`: keep short conditions on one line, or extract a named local value. A list with a binding may take the guard's layout."
 
 	private var lines: SourceLines?
 

@@ -36,7 +36,7 @@ import SwiftSyntax
 public final class GuardConditionOnKeywordLine: SyntaxFormatRule {
 	public override class var ruleName: String { "guard-condition-on-keyword-line" }
 
-	internal static let summary: String = "When a guard's conditions take several lines, put the first one on the line after `guard` too."
+	public static let summary: String = "When a guard's conditions take several lines, put the first one on the line after `guard` too."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: GuardConditionOnKeywordLineCollector = .init(rule: self)

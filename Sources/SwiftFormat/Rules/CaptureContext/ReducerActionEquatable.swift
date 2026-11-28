@@ -17,7 +17,7 @@ public final class ReducerActionEquatable: SyntaxLintRule {
 
 	public override class var isOptIn: Bool { true }
 
-	internal static let summary: String = "Don't conform a reducer's `Action` to `Equatable`."
+	public static let summary: String = "Don't conform a reducer's `Action` to `Equatable`."
 
 	public override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
 		guard

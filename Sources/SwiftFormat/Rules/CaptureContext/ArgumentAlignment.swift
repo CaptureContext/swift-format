@@ -24,7 +24,7 @@ import SwiftSyntax
 public final class ArgumentAlignment: SyntaxLintRule {
 	public override class var ruleName: String { "argument-alignment" }
 
-	internal static let summary: String = "Put every argument or parameter on its own line after the opening parenthesis, or all of them on its line."
+	public static let summary: String = "Put every argument or parameter on its own line after the opening parenthesis, or all of them on its line."
 
 	private var lines: SourceLines?
 

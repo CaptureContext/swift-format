@@ -17,9 +17,9 @@ import SwiftSyntax
 public final class IfChainSeparation: SyntaxLintRule {
 	public override class var ruleName: String { "if-chain-separation" }
 
-	internal static let summary: String = "Separate an `if` chain's branches consistently: a blank line before every `} else` or before none."
+	public static let summary: String = "Separate an `if` chain's branches consistently: a blank line before every `} else` or before none."
 
-	internal static let message: String = "This `} else` has no blank line before it while another branch of the chain has one; "
+	public static let message: String = "This `} else` has no blank line before it while another branch of the chain has one; "
 	+ "an expanded chain separates every branch."
 
 	private var lines: SourceLines?

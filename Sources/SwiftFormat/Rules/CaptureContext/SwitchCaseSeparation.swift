@@ -23,9 +23,9 @@ import SwiftSyntax
 public final class SwitchCaseSeparation: SyntaxFormatRule {
 	public override class var ruleName: String { "switch-case-separation" }
 
-	internal static let summary: String = "Separate a switch's cases consistently: a blank line before every case after the first, or before none."
+	public static let summary: String = "Separate a switch's cases consistently: a blank line before every case after the first, or before none."
 
-	internal static let message: String = "This case has no blank line before it while another case of the switch has one; "
+	public static let message: String = "This case has no blank line before it while another case of the switch has one; "
 	+ "an expanded switch separates every case after the first."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {

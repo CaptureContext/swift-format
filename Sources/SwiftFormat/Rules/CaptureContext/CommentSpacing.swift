@@ -28,7 +28,7 @@ import SwiftSyntax
 public final class CommentSpacing: SyntaxLintRule {
 	public override class var ruleName: String { "comment-spacing" }
 
-	internal static let summary: String = "Leave a blank line before a comment that starts a block of comments, unless it opens a scope or continues an expression."
+	public static let summary: String = "Leave a blank line before a comment that starts a block of comments, unless it opens a scope or continues an expression."
 
 	private static let continuing: [Character] = ["{", "(", "[", ",", ":", "+", "-", "*", "/", "&", "|", "=", ".", "<", "\\"]
 

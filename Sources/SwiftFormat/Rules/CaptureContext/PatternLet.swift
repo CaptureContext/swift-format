@@ -26,7 +26,7 @@ import SwiftSyntax
 public final class PatternLet: SyntaxFormatRule {
 	public override class var ruleName: String { "pattern-let" }
 
-	internal static let summary: String = "Write `case let .x(value)`, not `case .x(let value)`."
+	public static let summary: String = "Write `case let .x(value)`, not `case .x(let value)`."
 
 	public override func visit(_ node: SwitchCaseItemSyntax) -> SwitchCaseItemSyntax {
 		guard let hoisted = hoist(node.pattern) else { return super.visit(node) }

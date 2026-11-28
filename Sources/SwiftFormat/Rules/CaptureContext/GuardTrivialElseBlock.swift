@@ -29,7 +29,7 @@ import SwiftSyntax
 public final class GuardTrivialElseBlock: SyntaxFormatRule {
 	public override class var ruleName: String { "guard-trivial-else-block" }
 
-	internal static let summary: String = "A bare return, `return nil`, `return .none`, `break` or `continue` stays on the `else` line: `else { return }`."
+	public static let summary: String = "A bare return, `return nil`, `return .none`, `break` or `continue` stays on the `else` line: `else { return }`."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: GuardTrivialElseBlockCollector = .init(rule: self)

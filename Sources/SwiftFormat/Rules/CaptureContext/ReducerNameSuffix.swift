@@ -21,7 +21,7 @@ public final class ReducerNameSuffix: SyntaxLintRule {
 
 	public override class var isOptIn: Bool { true }
 
-	internal static let summary: String = "Don't append `Reducer` to a `@Reducer` type's name."
+	public static let summary: String = "Don't append `Reducer` to a `@Reducer` type's name."
 
 	public override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
 		check(node.name, attributes: node.attributes)

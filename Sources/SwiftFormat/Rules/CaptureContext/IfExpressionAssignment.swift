@@ -22,7 +22,7 @@ import SwiftSyntax
 public final class IfExpressionAssignment: SyntaxLintRule {
 	public override class var ruleName: String { "if-expression-assignment" }
 
-	internal static let summary: String = "Prefer a ternary to a one-line `if` expression for a simple assignment."
+	public static let summary: String = "Prefer a ternary to a one-line `if` expression for a simple assignment."
 
 	private var lines: SourceLines?
 

@@ -34,7 +34,7 @@ import SwiftSyntax
 public final class AttributedDeclarationSpacing: SyntaxFormatRule {
 	public override class var ruleName: String { "attributed-declaration-spacing" }
 
-	internal static let summary: String = "Separate an attributed declaration from adjacent declarations with a blank line."
+	public static let summary: String = "Separate an attributed declaration from adjacent declarations with a blank line."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: AttributedDeclarationSpacingCollector = .init(rule: self, lines: .init(node))

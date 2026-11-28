@@ -18,7 +18,7 @@ import SwiftSyntax
 public final class SwiftUIStateQualified: SyntaxFormatRule {
 	public override class var ruleName: String { "swiftui-state-qualified" }
 
-	internal static let summary: String = "Qualify SwiftUI state as `@SwiftUI.State`."
+	public static let summary: String = "Qualify SwiftUI state as `@SwiftUI.State`."
 
 	public override func visit(_ node: AttributeSyntax) -> AttributeSyntax {
 		guard

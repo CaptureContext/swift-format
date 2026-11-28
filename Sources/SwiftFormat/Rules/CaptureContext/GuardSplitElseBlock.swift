@@ -26,7 +26,7 @@ import SwiftSyntax
 public final class GuardSplitElseBlock: SyntaxLintRule {
 	public override class var ruleName: String { "guard-split-else-block" }
 
-	internal static let summary: String = "An `else` on its own line under a condition that starts on the guard line takes a one-line body; write `guard condition else {` or move the conditions below `guard`."
+	public static let summary: String = "An `else` on its own line under a condition that starts on the guard line takes a one-line body; write `guard condition else {` or move the conditions below `guard`."
 
 	private var lines: SourceLines?
 

@@ -17,7 +17,7 @@ public final class LegacyReduceInto: SyntaxLintRule {
 
 	public override class var isOptIn: Bool { true }
 
-	internal static let summary: String = "Don't implement `reduce(into:action:)`; compose a `body`."
+	public static let summary: String = "Don't implement `reduce(into:action:)`; compose a `body`."
 
 	public override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
 		guard node.name.text == "reduce" else { return .visitChildren }

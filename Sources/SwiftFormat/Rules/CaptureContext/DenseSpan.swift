@@ -23,7 +23,7 @@ public final class DenseSpan: SyntaxLintRule {
 	/// How many lines in a row without an empty line make the rule report.
 	public static let length: Int = 120
 
-	internal static let summary: String = "120 or more lines in a row with no empty line: the code is probably too condensed to show its paragraphs."
+	public static let summary: String = "120 or more lines in a row with no empty line: the code is probably too condensed to show its paragraphs."
 
 	public override func visit(_ node: SourceFileSyntax) -> SyntaxVisitorContinueKind {
 		let file: SourceLines = .init(node)

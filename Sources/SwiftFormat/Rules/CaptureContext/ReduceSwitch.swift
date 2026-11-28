@@ -23,7 +23,7 @@ public final class ReduceSwitch: SyntaxLintRule {
 
 	public override class var isOptIn: Bool { true }
 
-	internal static let summary: String = "Handle actions with `Pullback` handlers instead of switching over them in a `Reduce`."
+	public static let summary: String = "Handle actions with `Pullback` handlers instead of switching over them in a `Reduce`."
 
 	public override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
 		guard node.calledExpression.as(DeclReferenceExprSyntax.self)?.baseName.text == "Reduce"

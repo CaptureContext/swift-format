@@ -20,7 +20,7 @@ import SwiftSyntax
 public final class DocumentationParameters: SyntaxLintRule {
 	public override class var ruleName: String { "documentation-parameters" }
 
-	internal static let summary: String = "Prefer a `- Parameters` list to individual `- Parameter` entries, even for one parameter."
+	public static let summary: String = "Prefer a `- Parameters` list to individual `- Parameter` entries, even for one parameter."
 
 	public override func visit(_ node: SourceFileSyntax) -> SyntaxVisitorContinueKind {
 		let file: SourceLines = .init(node)

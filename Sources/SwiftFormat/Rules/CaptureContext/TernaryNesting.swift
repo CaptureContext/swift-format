@@ -27,7 +27,7 @@ import SwiftSyntax
 public final class TernaryNesting: SyntaxLintRule {
 	public override class var ruleName: String { "ternary-nesting" }
 
-	internal static let summary: String = "Parenthesize a ternary nested in another one, or use a `switch` for the mapping."
+	public static let summary: String = "Parenthesize a ternary nested in another one, or use a `switch` for the mapping."
 
 	public override func visit(_ node: TernaryExprSyntax) -> SyntaxVisitorContinueKind {
 		if node.thenExpression.is(TernaryExprSyntax.self) {

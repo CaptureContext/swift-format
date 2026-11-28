@@ -20,7 +20,7 @@ public final class ActionDomains: SyntaxLintRule {
 
 	public override class var isOptIn: Bool { true }
 
-	internal static let summary: String = "Give a reducer's actions the `ui`, `event`, `delegate` and `observation` domains, keeping empty domains."
+	public static let summary: String = "Give a reducer's actions the `ui`, `event`, `delegate` and `observation` domains, keeping empty domains."
 
 	public override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
 		guard
