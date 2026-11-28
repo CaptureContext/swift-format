@@ -64,7 +64,8 @@ public class SyntaxFormatRule: SyntaxRewriter, Rule {
     // semantics.
     guard
       isRewriting,
-      context.isRuleEnabled(type(of: self), node: node),
+      // CaptureContext fork: look inside a node where a `// format:enable` comment turns the rule on.
+      context.mayBeEnabled(type(of: self), inside: node),
       context.selection.overlapsOrTouches(node.position..<node.endPosition)
     else {
       return node

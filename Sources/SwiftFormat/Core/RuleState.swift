@@ -21,4 +21,8 @@ public enum RuleState {
 
   /// The rule is explicitly disabled at the requested location.
   case disabled
+
+  /// The rule is explicitly enabled at the requested location, even if the configuration leaves it
+  /// off. (CaptureContext fork: `// format:enable` comments.)
+  case enabled
 }

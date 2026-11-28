@@ -171,9 +171,8 @@ extension Rule {
 		let position: AbsolutePosition = lines.position(line: line, column: column)
 		guard context.selection.overlapsOrTouches(position..<position) else { return }
 
-		if let token = tree.token(at: position) {
-			guard context.isRuleEnabled(Self.self, node: Syntax(token)) else { return }
-		}
+		let node: Syntax = tree.token(at: position).map(Syntax.init) ?? Syntax(tree)
+		guard context.isRuleEnabled(Self.self, node: node) else { return }
 
 		let location: SourceLocation = context.sourceLocationConverter.location(for: position)
 		context.findingEmitter.emit(

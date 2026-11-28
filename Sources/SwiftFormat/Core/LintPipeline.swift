@@ -31,7 +31,11 @@ extension LintPipeline {
   ) {
     guard
       context.selection.overlapsOrTouches(node.position..<node.endPosition),
-      context.isRuleEnabled(Rule.self, node: Syntax(node))
+      // CaptureContext fork: a rule that reads the whole file runs when a `// format:enable`
+      // comment turns it on anywhere; it checks each finding's own location.
+      node.is(SourceFileSyntax.self)
+        ? context.mayBeEnabled(Rule.self, inside: Syntax(node))
+        : context.isRuleEnabled(Rule.self, node: Syntax(node))
     else {
       return
     }
@@ -63,7 +67,11 @@ extension LintPipeline {
     // them individually.
     guard
       context.selection.overlapsOrTouches(node.position..<node.endPosition),
-      context.isRuleEnabled(Rule.self, node: Syntax(node))
+      // CaptureContext fork: a rule that reads the whole file runs when a `// format:enable`
+      // comment turns it on anywhere; it checks each finding's own location.
+      node.is(SourceFileSyntax.self)
+        ? context.mayBeEnabled(Rule.self, inside: Syntax(node))
+        : context.isRuleEnabled(Rule.self, node: Syntax(node))
     else {
       return
     }

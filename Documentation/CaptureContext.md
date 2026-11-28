@@ -218,21 +218,52 @@ compact switch" becomes medium, not expanded. In arx-browser `switch-case-layout
 in 94 files; one multi-line case, such as a three-line ternary, moves its one-line siblings too.
 `// format:disable:next switch-case-layout` above a switch keeps its layout.
 
-## Disable comments
+## Format comments
 
-Besides swift-format's `// swift-format-ignore[: Rule]` and `// swift-format-ignore-file`:
+Besides swift-format's `// swift-format-ignore[: Rule]` and `// swift-format-ignore-file`, `format:`
+comments change which rules are active. Each file starts with the rules the configuration turns on
+and an empty stash; nothing carries over to other files, so a forgotten `enable` or `restore` stays
+in its file.
+
+| Comment | Effect |
+| --- | --- |
+| `// format:disable <rules>` | removes the rules from the active set |
+| `// format:enable <rules>` | adds them, even rules the configuration leaves off |
+| `// format:stash <rules>` | moves the active ones among them to the stash, as one entry |
+| `// format:restore <rules>` | brings back the stashed ones among them; others are left alone |
+| `// format:restore last` | brings back what the last `stash` took |
+| `// format:disable:next <rules>`, `:this`, `:previous` | off for one statement |
+| `// format:enable:next <rules>`, `:this`, `:previous` | on for one statement |
+
+`<rules>` are names separated by spaces or commas, or the keywords `all` (every rule),
+`configured` (the rules the configuration turns on) and `active` (the rules on at that point).
+Without rules, `disable` and `enable` mean `all`, `stash` means `active`, and `restore` means
+`last`. `disable` and `enable` are stateless; only the stash remembers.
 
 ```swift
-// format:disable trailing-operator ternary-indentation   off from here…
-// format:enable trailing-operator ternary-indentation    …to here, or to the end of the file
-// format:disable:next switch-case-layout                  the next line
-let value = a + // format:disable:this trailing-operator   this line
-// format:disable:previous trailing-operator               the previous line
+// format:stash trailing-operator ternary-indentation
+let value = condition ?
+	first :
+	second
+// format:restore last
+
+// format:disable:next switch-case-layout switch-case-separation
+switch outcome {
+case let .json(text):
+	guard let event else { return .closed }
+
+	return .event(event)
+
+case .other: return .closed
+case .busy: return .busy
+}
 ```
 
-Rules are separated by spaces or commas; no rules, or `all`, means every rule. A line-scoped
-directive covers the whole statement or declaration that starts on its line, so `disable:next`
-above a `switch` or `guard` covers all of it. Lint and format both honour them.
+A line-scoped comment covers the whole statement or declaration that starts on its line, so
+`disable:next` above a `switch` or `guard` covers all of it. As with `swift-format-ignore`, a state
+applies to a node only when one range covers the whole node. Lint and format both honour the
+comments. Upstream rules that read the whole file at once (`OrderedImports`,
+`FileScopedDeclarationPrivacy`, …) run on the whole file when a comment enables them anywhere in it.
 
 ## Open questions
 

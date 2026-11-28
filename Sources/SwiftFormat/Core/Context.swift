@@ -92,7 +92,8 @@ public final class Context {
     self.selection = selection.resolved(with: self.sourceLocationConverter)
     self.ruleMask = RuleMask(
       syntaxNode: Syntax(sourceFileSyntax),
-      sourceLocationConverter: sourceLocationConverter
+      sourceLocationConverter: sourceLocationConverter,
+      configuredRules: configuration.rules
     )
     self.ruleNameCache = ruleNameCache
   }
@@ -105,7 +106,8 @@ public final class Context {
       SourceLocationConverter(fileName: fileURL.relativePath, tree: newTree)
     self.ruleMask = RuleMask(
       syntaxNode: newTree,
-      sourceLocationConverter: self.sourceLocationConverter
+      sourceLocationConverter: self.sourceLocationConverter,
+      configuredRules: configuration.rules
     )
   }
 
@@ -146,6 +148,18 @@ public final class Context {
       return configuration.rules[ruleName] ?? false
     case .disabled:
       return false
+    case .enabled:
+      return true
     }
+  }
+
+  /// CaptureContext fork: whether the rule is enabled for the node or, through a `// format:enable`
+  /// comment, somewhere inside it. Used to decide whether a rule looks inside a node at all; each
+  /// change and finding is still checked with `isRuleEnabled` or `shouldFormat`.
+  func mayBeEnabled<R: Rule>(_ rule: R.Type, inside node: Syntax) -> Bool {
+    if isRuleEnabled(rule, node: node) { return true }
+    let ruleName = ruleNameCache[ObjectIdentifier(rule)] ?? R.ruleName
+    let range = node.sourceRange(converter: self.sourceLocationConverter)
+    return ruleMask.isEnabledSomewhere(ruleName, within: range)
   }
 }

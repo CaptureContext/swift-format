@@ -2,131 +2,301 @@
 //
 // CaptureContext fork of swift-format.
 //
-// SwiftLint-style disable comments, alongside swift-format's own `swift-format-ignore`:
+// `// format:` comments, alongside swift-format's own `swift-format-ignore`. Each file has a set of
+// active rules, starting as the rules the configuration turns on, and a stash, starting empty.
+// Nothing carries over to other files.
 //
-//     // format:disable rule-a rule-b      rules off from here…
-//     // format:enable rule-a rule-b       …to here (or to the end of the file)
-//     // format:disable:next rule-a        the next line
-//     let value = 0 // format:disable:this rule-a
-//     // format:disable:previous rule-a    the previous line
+//     // format:disable <rules>            remove rules from the active set
+//     // format:enable <rules>             add rules, even ones the configuration leaves off
+//     // format:stash <rules>              move active rules to the stash, as one stash entry
+//     // format:restore <rules>            bring stashed rules back; others are left alone
+//     // format:restore last               bring back what the last stash entry took
+//     // format:disable:next <rules>       the statement on the next line only
+//     // format:enable:this <rules>        …on this line; `:previous` for the previous one
 //
-// Rule names are separated by spaces or commas; `all` means every rule. A line-scoped directive
-// covers the whole statement or declaration that starts on its line, so `disable:next` above a
-// `switch` or `guard` covers all of it.
+// <rules> are rule names separated by spaces or commas, or the keywords `all` (every rule),
+// `configured` (rules the configuration turns on) and `active` (rules on at that point). Without
+// rules: `disable` and `enable` mean `all`, `stash` means `active`, `restore` means `last`.
+//
+// A line-scoped directive covers the whole statement or declaration that starts on its line, so
+// `disable:next` above a `switch` or `guard` covers all of it. Like `swift-format-ignore`, a rule's
+// state applies to a node only when one range covers the whole node.
 //
 //===----------------------------------------------------------------------===//
 
 import Foundation
 import SwiftSyntax
 
-/// The ranges that `format:` comments turn rules off in.
+/// The rule states that `format:` comments set across one file.
 internal struct DisableDirectives {
-	/// Ranges where every rule is off.
-	internal private(set) var allRules: [SourceRange] = []
+	private struct Span {
+		let range: SourceRange
+		let isEnabled: Bool
+	}
 
-	/// Ranges where a rule is off, by rule name.
-	internal private(set) var rules: [String: [SourceRange]] = [:]
+	/// States set by `disable`, `enable`, `stash` and `restore`, where they differ from the
+	/// configuration.
+	private var regions: [String: [Span]] = [:]
 
-	private enum Scope {
-		case region(enable: Bool)
-		case next
-		case this
-		case previous
+	/// States set by `:next`, `:this` and `:previous`, which win over regions.
+	private var lines: [String: [Span]] = [:]
+
+	internal init(
+		tree: Syntax,
+		converter: SourceLocationConverter,
+		configuredRules: [String: Bool]
+	) {
+		var engine: Engine = .init(configuredRules: configuredRules)
+
+		for directive in Self.directives(in: tree, converter: converter) {
+			switch directive.command {
+			case let .lineScoped(isEnabled, offset):
+				let rules: Set<String> = engine.resolve(directive.arguments, default: "all")
+				guard let range = Self.statementRange(onLine: directive.line + offset, tree: tree, converter: converter)
+				else { continue }
+
+				for rule in rules {
+					lines[rule, default: []].append(.init(range: range, isEnabled: isEnabled))
+				}
+
+			case let .region(command):
+				let changed: [String: Bool] = engine.apply(command, arguments: directive.arguments)
+				for (rule, isActive) in changed {
+					close(rule, at: directive.position, engine: &engine, converter: converter, isActive: isActive)
+				}
+			}
+		}
+
+		for (rule, start) in engine.runStarts {
+			regions[rule, default: []].append(.init(
+				range: .init(start: converter.location(for: start), end: converter.location(for: tree.endPosition)),
+				isEnabled: engine.active.contains(rule)
+			))
+		}
+	}
+
+	/// The state a rule has across a whole range, or nil when the comments don't set one.
+	internal func state(
+		of rule: String,
+		covering range: SourceRange
+	) -> RuleState? {
+		for spans in [lines[rule], regions[rule]] {
+			if let span = spans?.last(where: { $0.range.covers(range) }) {
+				return span.isEnabled ? .enabled : .disabled
+			}
+		}
+
+		return nil
+	}
+
+	/// Whether a comment enables the rule somewhere in the range.
+	internal func enables(
+		_ rule: String,
+		within range: SourceRange
+	) -> Bool {
+		[lines[rule], regions[rule]].contains { spans in
+			spans?.contains { $0.isEnabled && $0.range.overlaps(range) } == true
+		}
+	}
+
+	/// Records the end of a rule's run in a state other than the configuration's, or the start of
+	/// one, when a directive changes the rule.
+	private mutating func close(
+		_ rule: String,
+		at position: AbsolutePosition,
+		engine: inout Engine,
+		converter: SourceLocationConverter,
+		isActive: Bool
+	) {
+		let differsFromConfiguration: Bool = isActive != engine.configured.contains(rule)
+
+		if differsFromConfiguration {
+			if engine.runStarts[rule] == nil { engine.runStarts[rule] = position }
+		} else if let start = engine.runStarts.removeValue(forKey: rule) {
+			regions[rule, default: []].append(.init(
+				range: .init(start: converter.location(for: start), end: converter.location(for: position)),
+				isEnabled: !isActive
+			))
+		}
+	}
+
+	// MARK: - State
+
+	private struct Engine {
+		let configured: Set<String>
+		var known: Set<String>
+		var active: Set<String>
+
+		/// Stash entries, oldest first; each holds the rules one `stash` took and are still stashed.
+		var stash: [Set<String>] = []
+
+		/// Where each rule's current run in a non-configured state started.
+		var runStarts: [String: AbsolutePosition] = [:]
+
+		init(configuredRules: [String: Bool]) {
+			self.configured = Set(configuredRules.filter(\.value).keys)
+			self.known = Set(configuredRules.keys)
+			self.active = configured
+		}
+
+		var stashed: Set<String> { stash.reduce(into: []) { $0.formUnion($1) } }
+
+		/// The rules a directive's arguments name.
+		mutating func resolve(
+			_ arguments: [String],
+			default keyword: String
+		) -> Set<String> {
+			var rules: Set<String> = []
+
+			for argument in arguments.isEmpty ? [keyword] : arguments {
+				switch argument {
+				case "all": rules.formUnion(known)
+				case "configured": rules.formUnion(configured)
+				case "active": rules.formUnion(active)
+				default:
+					known.insert(argument)
+					rules.insert(argument)
+				}
+			}
+
+			return rules
+		}
+
+		/// Applies a region command; returns the rules whose state changed and their new state.
+		mutating func apply(
+			_ command: RegionCommand,
+			arguments: [String]
+		) -> [String: Bool] {
+			let before: Set<String> = active
+
+			switch command {
+			case .disable:
+				active.subtract(resolve(arguments, default: "all"))
+
+			case .enable:
+				active.formUnion(resolve(arguments, default: "all"))
+
+			case .stash:
+				let taken: Set<String> = resolve(arguments, default: "active").intersection(active)
+				active.subtract(taken)
+				if !taken.isEmpty { stash.append(taken) }
+
+			case .restore:
+				let restored: Set<String>
+				if arguments.isEmpty || arguments == ["last"] {
+					restored = stash.popLast() ?? []
+				} else {
+					var named: Set<String> = []
+					for argument in arguments {
+						named.formUnion(argument == "all" ? stashed : resolve([argument], default: "all"))
+					}
+					restored = named.intersection(stashed)
+				}
+
+				active.formUnion(restored)
+				stash = stash.map { $0.subtracting(restored) }.filter { !$0.isEmpty }
+			}
+
+			var changed: [String: Bool] = [:]
+			for rule in before.symmetricDifference(active) { changed[rule] = active.contains(rule) }
+			return changed
+		}
+	}
+
+	// MARK: - Parsing
+
+	private enum RegionCommand {
+		case disable
+		case enable
+		case stash
+		case restore
+	}
+
+	private enum Command {
+		case region(RegionCommand)
+
+		/// `disable:` or `enable:` for the line `offset` lines from the comment's.
+		case lineScoped(isEnabled: Bool, offset: Int)
 	}
 
 	private struct Directive {
-		let scope: Scope
-		let rules: [String]
+		let command: Command
+		let arguments: [String]
 		let line: Int
 		let position: AbsolutePosition
 	}
 
-	internal init(
-		tree: Syntax,
+	private static func directives(
+		in tree: Syntax,
 		converter: SourceLocationConverter
-	) {
-		var directives: [Directive] = []
+	) -> [Directive] {
+		var result: [Directive] = []
 
 		for token in tree.tokens(viewMode: .sourceAccurate) {
+			var pieces: [(TriviaPiece, Int)] = []
 			var offset: Int = token.position.utf8Offset
-			let pieces: [(TriviaPiece, Int)] = token.leadingTrivia.pieces.map { piece in
-				defer { offset += piece.sourceLength.utf8Length }
-				return (piece, offset)
+			for piece in token.leadingTrivia.pieces {
+				pieces.append((piece, offset))
+				offset += piece.sourceLength.utf8Length
 			}
 			offset = token.endPositionBeforeTrailingTrivia.utf8Offset
-			let trailing: [(TriviaPiece, Int)] = token.trailingTrivia.pieces.map { piece in
-				defer { offset += piece.sourceLength.utf8Length }
-				return (piece, offset)
+			for piece in token.trailingTrivia.pieces {
+				pieces.append((piece, offset))
+				offset += piece.sourceLength.utf8Length
 			}
 
-			for (piece, start) in pieces + trailing {
-				guard case let .lineComment(text) = piece, let parsed = Self.parse(text) else { continue }
+			for (piece, start) in pieces {
+				guard case let .lineComment(text) = piece, let (command, arguments) = parse(text) else { continue }
 				let position: AbsolutePosition = .init(utf8Offset: start)
-				directives.append(.init(scope: parsed.scope, rules: parsed.rules, line: converter.location(for: position).line, position: position))
+				result.append(.init(command: command, arguments: arguments, line: converter.location(for: position).line, position: position))
 			}
 		}
 
-		// Regions: each `disable` runs to the next `enable` of the same rule, or to the end.
-		var open: [String: AbsolutePosition] = [:]
-		let end: AbsolutePosition = tree.endPosition
-
-		for directive in directives {
-			switch directive.scope {
-			case .region(enable: false):
-				for rule in directive.rules where open[rule] == nil { open[rule] = directive.position }
-
-			case .region(enable: true):
-				for rule in directive.rules {
-					guard let start = open.removeValue(forKey: rule) else { continue }
-					add(rule, start..<directive.position, converter: converter)
-				}
-
-			case .next:
-				addLine(directive.line + 1, rules: directive.rules, tree: tree, converter: converter)
-
-			case .this:
-				addLine(directive.line, rules: directive.rules, tree: tree, converter: converter)
-
-			case .previous:
-				addLine(directive.line - 1, rules: directive.rules, tree: tree, converter: converter)
-			}
-		}
-
-		for (rule, start) in open { add(rule, start..<end, converter: converter) }
+		return result
 	}
 
-	private mutating func add(
-		_ rule: String,
-		_ range: Range<AbsolutePosition>,
-		converter: SourceLocationConverter
-	) {
-		let sourceRange: SourceRange = .init(
-			start: converter.location(for: range.lowerBound),
-			end: converter.location(for: range.upperBound)
-		)
+	private static func parse(_ text: String) -> (Command, [String])? {
+		var body: Substring = text.dropFirst(2).drop(while: \.isWhitespace)
+		guard body.hasPrefix("format:") else { return nil }
+		body = body.dropFirst("format:".count)
 
-		if rule == "all" {
-			allRules.append(sourceRange)
-		} else {
-			rules[rule, default: []].append(sourceRange)
+		let word: Substring = body.prefix { !$0.isWhitespace }
+		let command: Command
+
+		switch word {
+		case "disable": command = .region(.disable)
+		case "enable": command = .region(.enable)
+		case "stash": command = .region(.stash)
+		case "restore": command = .region(.restore)
+		case "disable:next": command = .lineScoped(isEnabled: false, offset: 1)
+		case "disable:this": command = .lineScoped(isEnabled: false, offset: 0)
+		case "disable:previous": command = .lineScoped(isEnabled: false, offset: -1)
+		case "enable:next": command = .lineScoped(isEnabled: true, offset: 1)
+		case "enable:this": command = .lineScoped(isEnabled: true, offset: 0)
+		case "enable:previous": command = .lineScoped(isEnabled: true, offset: -1)
+		default: return nil
 		}
+
+		let arguments: [String] = body.dropFirst(word.count)
+			.split { $0.isWhitespace || $0 == "," }
+			.map(String.init)
+
+		return (command, arguments)
 	}
 
-	/// Turns rules off for a line and for the statement or declaration that starts on it.
-	private mutating func addLine(
-		_ line: Int,
-		rules names: [String],
+	/// A line and the statement or declaration that starts on it.
+	private static func statementRange(
+		onLine line: Int,
 		tree: Syntax,
 		converter: SourceLocationConverter
-	) {
+	) -> SourceRange? {
 		let lastLine: Int = converter.location(for: tree.endPosition).line
-		guard line >= 1, line <= lastLine else { return }
+		guard line >= 1, line <= lastLine else { return nil }
 
 		let lineStart: AbsolutePosition = converter.position(ofLine: line, column: 1)
 		let nextLineStart: AbsolutePosition = line < lastLine ? converter.position(ofLine: line + 1, column: 1) : tree.endPosition
 		var end: AbsolutePosition = max(nextLineStart, lineStart)
 
-		// The first token that starts on the line, and the largest node that starts with it.
 		if
 			let token = tree.token(at: lineStart).flatMap({ token in
 				token.positionAfterSkippingLeadingTrivia >= lineStart ? token : token.nextToken(viewMode: .sourceAccurate)
@@ -146,31 +316,16 @@ internal struct DisableDirectives {
 			end = max(end, node.endPosition)
 		}
 
-		for name in names { add(name, lineStart..<end, converter: converter) }
+		return .init(start: converter.location(for: lineStart), end: converter.location(for: end))
+	}
+}
+
+extension SourceRange {
+	fileprivate func covers(_ other: SourceRange) -> Bool {
+		start.offset <= other.start.offset && end.offset >= other.end.offset
 	}
 
-	/// The scope and rules of a `format:` comment, or nil when the comment isn't one.
-	private static func parse(_ text: String) -> (scope: Scope, rules: [String])? {
-		var body: Substring = text.dropFirst(2).drop(while: \.isWhitespace)
-		guard body.hasPrefix("format:") else { return nil }
-		body = body.dropFirst("format:".count)
-
-		let command: Substring = body.prefix { !$0.isWhitespace }
-		let scope: Scope
-
-		switch command {
-		case "disable": scope = .region(enable: false)
-		case "enable": scope = .region(enable: true)
-		case "disable:next": scope = .next
-		case "disable:this": scope = .this
-		case "disable:previous": scope = .previous
-		default: return nil
-		}
-
-		let rules: [String] = body.dropFirst(command.count)
-			.split { $0.isWhitespace || $0 == "," }
-			.map(String.init)
-
-		return (scope, rules.isEmpty ? ["all"] : rules)
+	fileprivate func overlaps(_ other: SourceRange) -> Bool {
+		start.offset <= other.end.offset && other.start.offset <= end.offset
 	}
 }

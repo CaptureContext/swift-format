@@ -58,13 +58,24 @@ public class RuleMask {
   /// Used to compute line numbers of syntax nodes.
   private let sourceLocationConverter: SourceLocationConverter
 
+  /// CaptureContext fork: the states `// format:` comments set.
+  private var directives: DisableDirectives? = nil
+
+  /// CaptureContext fork: the configuration's rules, which `// format:` comments start from.
+  private let configuredRules: [String: Bool]
+
   /// Creates a `RuleMask` that can specify whether a given rule's status is explicitly modified at
   /// a location obtained from the `SourceLocationConverter`.
   ///
   /// Ranges in the source where rules' statuses are modified are pre-computed during init so that
   /// lookups later don't require parsing the source.
-  public init(syntaxNode: Syntax, sourceLocationConverter: SourceLocationConverter) {
+  public init(
+    syntaxNode: Syntax,
+    sourceLocationConverter: SourceLocationConverter,
+    configuredRules: [String: Bool] = Configuration.defaultRuleEnablements
+  ) {
     self.sourceLocationConverter = sourceLocationConverter
+    self.configuredRules = configuredRules
     computeIgnoredRanges(in: syntaxNode)
   }
 
@@ -75,10 +86,8 @@ public class RuleMask {
     allRulesIgnoredRanges = visitor.allRulesIgnoredRanges
     ruleMap = visitor.ruleMap
 
-    // CaptureContext fork: SwiftLint-style `// format:disable…` comments.
-    let directives = DisableDirectives(tree: node, converter: sourceLocationConverter)
-    allRulesIgnoredRanges += directives.allRules
-    for (rule, ranges) in directives.rules { ruleMap[rule, default: []] += ranges }
+    // CaptureContext fork: `// format:` comments.
+    directives = DisableDirectives(tree: node, converter: sourceLocationConverter, configuredRules: configuredRules)
   }
 
   /// Returns the `RuleState` for the given rule at the provided location.
@@ -86,10 +95,10 @@ public class RuleMask {
     if allRulesIgnoredRanges.contains(where: { $0.contains(location) }) {
       return .disabled
     }
-    if let ignoredRanges = ruleMap[rule] {
-      return ignoredRanges.contains { $0.contains(location) } ? .disabled : .default
+    if let ignoredRanges = ruleMap[rule], ignoredRanges.contains(where: { $0.contains(location) }) {
+      return .disabled
     }
-    return .default
+    return directives?.state(of: rule, covering: SourceRange(start: location, end: location)) ?? .default
   }
 
   /// Returns the `RuleState` for the given rule across the provided source range.
@@ -101,11 +110,18 @@ public class RuleMask {
     if allRulesIgnoredRanges.contains(where: { $0.contains(range.start) && $0.contains(range.end) }) {
       return .disabled
     }
-    if let ignoredRanges = ruleMap[rule] {
-      return ignoredRanges.contains { $0.contains(range.start) && $0.contains(range.end) }
-        ? .disabled : .default
+    if let ignoredRanges = ruleMap[rule],
+      ignoredRanges.contains(where: { $0.contains(range.start) && $0.contains(range.end) })
+    {
+      return .disabled
     }
-    return .default
+    return directives?.state(of: rule, covering: range) ?? .default
+  }
+
+  /// CaptureContext fork: whether a `// format:enable` comment turns the rule on somewhere in the
+  /// range, so a rule the configuration leaves off still has to look inside it.
+  func isEnabledSomewhere(_ rule: String, within range: SourceRange) -> Bool {
+    directives?.enables(rule, within: range) ?? false
   }
 }
 
