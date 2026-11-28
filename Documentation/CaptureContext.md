@@ -43,9 +43,9 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | switch-case-layout | format | `switch-case-layout` |
 | ternary-indentation | format | `ternary-indentation` |
 | trailing-operator | format | `trailing-operator` (operators that end a line), `operator-layout` (chains with a multiline operand) |
-| type-sugar | format | `UseShorthandTypeNames` (upstream) |
-| read-only-properties | format, partly | `UseSingleLinePropertyGetter` (upstream) omits `get`; one line or expanded is not decided |
-| comments | format, partly | `UseTripleSlashForDocumentationComments` and `NoBlockComments` (upstream); "why, not what" is not checkable |
+| type-sugar | format | `UseShorthandTypeNames` (upstream); `var x: Optional<T>` with no initial value is a warning only, since `T?` adds an implicit `= nil` |
+| read-only-properties | format | `UseSingleLinePropertyGetter` (upstream, patched): omits `get` in properties and subscripts, one line when it fits the preferred line limit |
+| comments | format, partly | `UseTripleSlashForDocumentationComments` and `NoBlockComments` (upstream, patched to turn `/* */` into `//`); "why, not what" is not checkable |
 | argument-alignment | format | `argument-alignment` (Objective-C shape), `argument-layout` (measured) |
 | comment-spacing | lint | `comment-spacing` |
 | dense-span | lint | `dense-span` |
@@ -56,7 +56,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | if-expression-assignment | lint | `if-expression-assignment` |
 | if-multiline-conditions | lint | `if-multiline-conditions` |
 | naming | lint, partly | `acronym-case`, `always-use-lower-camel-case`, `type-names-should-be-capitalized`; warnings only |
-| tab-indentation | lint + format | `tab-indentation` (lint); `trailing-whitespace`, `final-newline` (format) |
+| tab-indentation | format, partly | `tab-indentation` (converts when a file's level width is clear), `trailing-whitespace`, `final-newline` |
 | ternary-nesting | lint | `ternary-nesting` |
 | closure-attribute-order | not started | |
 | closure-types | not started | |
@@ -70,7 +70,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | guard-groups | not started | |
 | inlinable-public-api | not started | |
 | modifier-order | not started | |
-| nested-call-hugging | format, partly | `argument-layout` hugs the calls it breaks; `nested-call-hugging` warns on wrapped lone calls |
+| nested-call-hugging | format | `argument-layout` hugs the calls it breaks; `nested-call-hugging` hugs wrapped lone calls and reports three calls open on a line |
 | responsibility-names | not started | |
 | spi-internals | not started | |
 | struct-initializers | not started | |
@@ -80,7 +80,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | type-on-the-left | not started | |
 | weak-captures | not started | |
 
-19 format (4 partly), 10 lint (2 partly; tab-indentation's whitespace parts also format), 20 not started.
+20 format (2 partly), 9 lint (1 partly), 20 not started.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,
@@ -164,6 +164,9 @@ guard-two-line, guard-complex-else-block, guard-split-else-block); `GuardShape` 
   length plus 16. The condition is the conditions as written on the `guard` line, or the longest
   condition when they are below `guard`. Longer statements, several statements and comments get a
   block.
+- The +16 measure only chooses between the two-line and the block shape. A guard written on one
+  line stays on it while it fits (`guard let value else { throw ProcessError.nilValue }`); only a
+  one-liner past the limit is measured.
 
 ```swift
 // condition 7, statement 22 (+15): one else line
@@ -181,7 +184,7 @@ guard example else {
 | block with one short statement | guard-trivial-else-block | join: `else { statement }`, on the next line if the guard would pass 80 |
 | `else {` alone under a condition on the `guard` line | guard-split-else-block | join if short, otherwise `condition else {` / `) else {` |
 | one-liner over 80 | guard-two-line | `else { … }` to the next line |
-| `else { … }` with a long statement, several statements or a trailing comment | guard-complex-else-block | block, `else {` up to the condition; the comment moves into the block |
+| `else { … }` with a long statement (unless the guard is one line that fits), several statements or a trailing comment | guard-complex-else-block | block, `else {` up to the condition; the comment moves into the block |
 
 A two-line guard that would fit on one line stays two lines: the guide allows both. The guide's
 "long condition with the exit squeezed on" example was 78 characters, inside the limit; it now
@@ -207,8 +210,10 @@ In arx-browser the guard rules report 1,597 guards in 535 files:
 Decided 2026-11-28, for calls (`argument-layout`) and function and initializer parameters
 (`function-declarations`). Both only break lists; a list written one element per line stays so.
 
-- **Calls and macros** (`#expect(…)`): two or more arguments that are all labeled, or three or
-  more with a label, go one per line. Otherwise the call, measured from its name (`decode` in
+- **Calls and macros** (`#expect(…)`): three or more arguments with a label go one per line.
+  Two labeled arguments on one line are a warning only: the author judges their weight and breaks
+  them by hand, or silences the warning with `// format:disable:next argument-layout` (or
+  `// swift-format-ignore: argument-layout`) above the statement. Otherwise the call, measured from its name (`decode` in
   `JSONDecoder().decode(…)`, a macro's `#`) through `)`, has to fit the preferred line limit,
   scaled for the argument count: all of it for one argument, half of it for ten or more. A
   trailing closure, and a closure written as the last argument, is neither counted nor measured.
@@ -218,12 +223,14 @@ Decided 2026-11-28, for calls (`argument-layout`) and function and initializer p
 - **Parameters**: three or more, or two that both have labels, go one per line. Otherwise the
   signature through its return type has to fit the scaled limit.
 - **Hugging**: when a call's only argument is a call that breaks, the outer call stays open on its
-  line, `outer(inner(` … `))`. At most two calls open on a line; a third breaks. A lone call
-  wrapped a level deeper is a `nested-call-hugging` warning, not rewritten.
+  line, `outer(inner(` … `))`. At most two calls open on a line; a third breaks.
+  `nested-call-hugging` hugs a lone call written a level deeper (the innermost pair of a chain)
+  and reports three calls open on one line.
 - `argument-alignment` breaks the Objective-C shape (`f(a: 0,⏎ b: 1)`) for calls and parameters.
 
 ```swift
 someFunctionCall(0, arg2: 0) {} // one of two arguments is unlabeled
+let user: User = fetchUser(byID: id, includingArchived: true) // ⚠️ reported, left as written
 sum(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10) { result in print($0) } // 39 of 40
 
 someFunctionCall(anotherCall(
@@ -242,8 +249,8 @@ The line limit is configurable:
 tab width; a shape fits when it is within both. Guards use the same limit.
 
 In arx-browser the rules would break 33,436 calls and 1,115 signatures, in about 2,000 files;
-about 25,400 calls by their labels (15,141 with two labeled arguments), the rest by length or
-because a call inside them breaks. `nested-call-hugging` warns on 233 calls.
+about 25,400 calls by their labels, the rest by length or because a call inside them breaks.
+The 15,141 calls with two labeled arguments among them are now reported instead of broken. `nested-call-hugging` warns on 233 calls.
 
 ## Operator chains
 
@@ -284,7 +291,7 @@ conditions, in one-line blocks of those statements, in string interpolations, an
 a comment or a multiline string literal.
 
 In arx-browser it breaks 4,053 closures after the other rules. With every fork default, formatting
-arx-browser changes 2,058 files, and a second pass changes none.
+arx-browser changes 1,913 files, and a second pass changes none.
 
 ## Switch layout
 
@@ -295,7 +302,10 @@ line. What the switch already shows decides which, so nothing is measured:
   case (`switch-case-layout` and `switch-case-separation`);
 - otherwise any body on its own line (or several statements on one case line): medium, every body
   on the next line;
-- otherwise compact, left as written.
+- otherwise compact, left as written;
+- a simple mapping spread over lines (every body a lone value: `.normal`, `nil`, `0`,
+  `Mode.dark`, `return .none`, on the line after its case) goes back on the case lines when each
+  joined line fits the preferred line limit. Bodies that call something stay medium.
 
 Whether a case is complex enough to separate stays the author's: the guide's "complex case in a
 compact switch" becomes medium, not expanded. In arx-browser `switch-case-layout` moves 907 bodies
@@ -409,7 +419,7 @@ Lint counts in arx-browser with each turned on:
 | --- | --- | --- |
 | AllPublicDeclarationsHaveDocumentation | 8200 | doc comment on every public declaration |
 | BeginDocumentationCommentWithOneLineSummary | 3747 | a one-sentence summary first |
-| OrderedImports | 858 | 803 of them: `@testable` imports after regular ones. The guide's own example interleaves them (`import Foundation`, `@testable import Arx`, `import XCTest`), so this conflicts. |
+| OrderedImports | 858 | on since 03d5244. 803 of them put `@testable` imports after regular ones. The guide no longer shows interleaved imports: its only `@testable import` (attribute-own-line) stands alone, so nothing conflicts. |
 | NeverForceUnwrap | 151 | no `!` |
 | OnlyOneTrailingClosureArgument | 144 | no closure argument together with a trailing closure |
 | OmitExplicitReturns | 135 | drop `return` in single-expression bodies |
