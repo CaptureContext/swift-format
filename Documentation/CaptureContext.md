@@ -395,7 +395,7 @@ The same applies to `if` chains, which are lint-only today.
 Calls and function parameters are settled; see Argument layout. Generic parameter lists, closure
 types and read-only properties are not.
 
-### 4. Camel case
+### 3. Camel case
 
 Page: naming. `AlwaysUseLowerCamelCase` reports 44 names in arx-browser:
 
@@ -409,7 +409,7 @@ Questions: is a trailing `_` keyword escape allowed (the guide only mentions `_`
 Should test function names follow camel case? Constants mirroring external symbols? See below for
 swift-casification.
 
-### 5. Upstream rules the guide doesn't mention
+### 4. Upstream rules the guide doesn't mention
 
 Lint counts in arx-browser with each turned on:
 
