@@ -37,6 +37,26 @@ final class CaptureContextPipelineTests: XCTestCase {
 		XCTAssertEqual(rules["action-domains"], false)
 	}
 
+	/// extension-generic-constraints: "the one place where type sugar doesn't apply".
+	func testExtendedTypesKeepTheirLongForm() throws {
+		let source: String = """
+			extension Array<Int> {}
+			extension Optional<Array<String>> {}
+			extension Dictionary<String, Int> {}
+			let values: Array<Int> = []
+
+			"""
+		let expected: String = """
+			extension Array<Int> {}
+			extension Optional<[String]> {}
+			extension Dictionary<String, Int> {}
+			let values: [Int] = []
+
+			"""
+
+		XCTAssertEqual(try format(source), expected)
+	}
+
 	func testCodeNoRuleOwnsComesOutByteIdentical() throws {
 		// Spaces, odd spacing, trailing whitespace, a missing final newline and a long line: the
 		// pretty-printer would rewrite all of them.

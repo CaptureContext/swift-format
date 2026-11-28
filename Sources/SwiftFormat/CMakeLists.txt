@@ -8,6 +8,7 @@ See https://swift.org/LICENSE.txt for license information
 #]]
 
 add_library(SwiftFormat
+  API/Configuration+CaptureContext.swift
   API/Configuration+Default.swift
   API/Configuration+Dump.swift
   API/Configuration.swift
@@ -19,6 +20,8 @@ add_library(SwiftFormat
   API/SwiftFormatError.swift
   API/SwiftFormatter.swift
   API/SwiftLinter.swift
+  CaptureContext/LayoutEdits.swift
+  CaptureContext/SourceLines.swift
   Core/Attributes+Convenience.swift
   Core/Context.swift
   Core/DocumentationComment.swift
@@ -62,6 +65,33 @@ add_library(SwiftFormat
   Rules/AmbiguousTrailingClosureOverload.swift
   Rules/AvoidRetroactiveConformances.swift
   Rules/BeginDocumentationCommentWithOneLineSummary.swift
+  Rules/CaptureContext/ActionDomains.swift
+  Rules/CaptureContext/ArchitectureSupport.swift
+  Rules/CaptureContext/ArgumentAlignment.swift
+  Rules/CaptureContext/AttributeOwnLine.swift
+  Rules/CaptureContext/AttributedDeclarationSpacing.swift
+  Rules/CaptureContext/CommentSpacing.swift
+  Rules/CaptureContext/DenseSpan.swift
+  Rules/CaptureContext/DocumentationParameters.swift
+  Rules/CaptureContext/ExplicitPropertyType.swift
+  Rules/CaptureContext/GuardConditionOnKeywordLine.swift
+  Rules/CaptureContext/GuardSplitElseBlock.swift
+  Rules/CaptureContext/GuardTrivialElseBlock.swift
+  Rules/CaptureContext/IfChainSeparation.swift
+  Rules/CaptureContext/IfExpressionAssignment.swift
+  Rules/CaptureContext/IfMultilineConditions.swift
+  Rules/CaptureContext/LegacyReduceInto.swift
+  Rules/CaptureContext/LegacyViewStore.swift
+  Rules/CaptureContext/PatternLet.swift
+  Rules/CaptureContext/ReduceSwitch.swift
+  Rules/CaptureContext/ReducerActionEquatable.swift
+  Rules/CaptureContext/ReducerNameSuffix.swift
+  Rules/CaptureContext/SwiftUIStateQualified.swift
+  Rules/CaptureContext/SwitchCaseSeparation.swift
+  Rules/CaptureContext/TabIndentation.swift
+  Rules/CaptureContext/TernaryIndentation.swift
+  Rules/CaptureContext/TernaryNesting.swift
+  Rules/CaptureContext/TrailingOperator.swift
   Rules/DoNotUseSemicolons.swift
   Rules/DontRepeatTypeInStaticProperties.swift
   Rules/FileScopedDeclarationPrivacy.swift

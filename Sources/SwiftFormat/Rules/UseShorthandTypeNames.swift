@@ -38,6 +38,13 @@ public final class UseShorthandTypeNames: SyntaxFormatRule {
       return super.visit(node)
     }
 
+    // CaptureContext fork: the style guide extends `Array`, `Optional` and `Dictionary` by name
+    // (extension-generic-constraints: "the one place where type sugar doesn't apply"), so the
+    // extended type of an extension keeps its long form. Its generic arguments are still visited.
+    if let extensionDecl = parent.as(ExtensionDeclSyntax.self), extensionDecl.extendedType.id == node.id {
+      return super.visit(node)
+    }
+
     // Ensure that all arguments in the clause are shortened and in the expected format by visiting
     // the argument list, first.
     let genericArgumentList = visit(genericArgumentClause.arguments)

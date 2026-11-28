@@ -21,7 +21,7 @@ extension Configuration {
 		// Kept: the rule states what the guide states.
 		"AlwaysUseLowerCamelCase": (true, "naming: camelCase for everything but types"),
 		"TypeNamesShouldBeCapitalized": (true, "naming: PascalCase types"),
-		"UseShorthandTypeNames": (true, "type-sugar: Value?, [Value], [Key: Value]"),
+		"UseShorthandTypeNames": (true, "type-sugar: Value?, [Value], [Key: Value]; patched to leave extended types alone (extension-generic-constraints)"),
 		"UseSingleLinePropertyGetter": (true, "read-only-properties: omit `get`"),
 		"NoBlockComments": (true, "comments: use // and ///, never /* */"),
 		"UseTripleSlashForDocumentationComments": (true, "comments: use ///, never /** */"),
