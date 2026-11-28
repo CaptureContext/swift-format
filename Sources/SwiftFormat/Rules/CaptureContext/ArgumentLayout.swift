@@ -17,7 +17,7 @@ import SwiftSyntax
 /// someFunctionCall(argument: 0) // ✅
 /// sum(0, 1) // ✅
 /// someFunctionCall(0, arg2: 0) {} // ✅ one of two arguments is unlabeled
-/// someFunctionCall(arg1: 0, arg2: 0) // ❌
+/// someFunctionCall(arg1: 0, arg2: 0) // ⚠️ reported, left as written
 ///
 /// // ✅
 /// someFunctionCall(anotherCall(
@@ -27,7 +27,9 @@ import SwiftSyntax
 /// ```
 ///
 /// Measured, for a call whose arguments are all on the line of `(`:
-/// - Two or more arguments that are all labeled, or three or more with a label, go one per line.
+/// - Three or more arguments with a label go one per line.
+/// - Two labeled arguments on one line are reported but not moved: the author judges their weight
+///   and breaks them by hand, or silences the warning with `// format:disable:next argument-layout`.
 /// - Otherwise the line, up to `)`, must fit the preferred line limit scaled for the argument
 ///   count: all of it for one argument, half of it for ten or more.
 /// - An argument that spans lines with more arguments after it breaks the list too.
@@ -43,13 +45,15 @@ import SwiftSyntax
 public final class ArgumentLayout: SyntaxFormatRule {
 	public override class var ruleName: String { "argument-layout" }
 
-	public static let summary: String = "Put each argument on its own line: two or more labeled arguments, three or more with a label, or a call past its line limit."
+	public static let summary: String = "Put each argument on its own line: three or more with a label, an argument spanning lines before others, or a call past its line limit."
+
+	public static let twoLabeledSummary: String = "Two labeled arguments on one line: break them one per line if they carry weight, or silence this with `// format:disable:next argument-layout`."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let planner: ArgumentLayoutPlanner = .init(rule: self)
 		planner.walk(node)
 
-		let applier: ArgumentLayoutApplier = .init(rule: self, plans: planner.plans, tree: node)
+		let applier: ArgumentLayoutApplier = .init(rule: self, plans: planner.plans, warnings: planner.warnings, tree: node)
 		applier.walk(node)
 		return isRewriting ? applier.edits.apply(to: node) : node
 	}
@@ -121,6 +125,9 @@ private final class ArgumentLayoutPlanner: SyntaxVisitor {
 	let rule: ArgumentLayout
 	var plans: [SyntaxIdentifier: ArgumentLayoutPlan] = [:]
 
+	/// Calls with two labeled arguments, which are reported when they stay on one line.
+	var warnings: Set<SyntaxIdentifier> = []
+
 	init(rule: ArgumentLayout) {
 		self.rule = rule
 		super.init(viewMode: .sourceAccurate)
@@ -151,7 +158,11 @@ private final class ArgumentLayoutPlanner: SyntaxVisitor {
 		}
 
 		let count: Int = list.counted.count
-		let isForced: Bool = (count >= 2 && list.labeled == count) || (count >= 3 && list.labeled >= 1)
+		let isForced: Bool = count >= 3 && list.labeled >= 1
+
+		// Two labeled arguments on one line weigh what the author judges: reported, not moved,
+		// unless the call is also past its line limit.
+		if count == 2, list.labeled == 2 { warnings.insert(node.id) }
 
 		// A multiline argument with more arguments after it on its closing line.
 		let spansLinesBeforeOthers: Bool = list.elements.dropLast().contains { $0.trimmedDescription.contains(where: \.isNewline) }
@@ -175,15 +186,18 @@ private final class ArgumentLayoutPlanner: SyntaxVisitor {
 private final class ArgumentLayoutApplier: SyntaxVisitor {
 	let rule: ArgumentLayout
 	var plans: [SyntaxIdentifier: ArgumentLayoutPlan]
+	let warnings: Set<SyntaxIdentifier>
 	let edits: LayoutEdits
 
 	init(
 		rule: ArgumentLayout,
 		plans: [SyntaxIdentifier: ArgumentLayoutPlan],
+		warnings: Set<SyntaxIdentifier>,
 		tree: SourceFileSyntax
 	) {
 		self.rule = rule
 		self.plans = plans
+		self.warnings = warnings
 		self.edits = .init(for: tree)
 		super.init(viewMode: .sourceAccurate)
 	}
@@ -222,6 +236,10 @@ private final class ArgumentLayoutApplier: SyntaxVisitor {
 			} else {
 				plan = .expand
 			}
+		}
+
+		if plan == .keep, warnings.contains(node.id), list.isInline {
+			rule.diagnose("\(ArgumentLayout.twoLabeledSummary)", on: list.leftParen)
 		}
 
 		guard plan == .expand else { return }

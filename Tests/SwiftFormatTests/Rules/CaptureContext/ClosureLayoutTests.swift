@@ -66,13 +66,14 @@ final class ClosureLayoutTests: CaptureContextRuleTestCase {
 
 	func testSeveralStatementsGetALineEach() {
 		assertClosures("""
-			button.onTap { state.isLoading = true; store.send(.reload(fromScratch: true, keepingSelection: false)) }
+			button.onTap { state.isLoading = true; store.send(.reload(fromScratch: true, keepingSelection: false, animated: true)) }
 			""", """
 			button.onTap {
 				state.isLoading = true
 				store.send(.reload(
 					fromScratch: true,
-					keepingSelection: false
+					keepingSelection: false,
+					animated: true
 				))
 			}
 			""")

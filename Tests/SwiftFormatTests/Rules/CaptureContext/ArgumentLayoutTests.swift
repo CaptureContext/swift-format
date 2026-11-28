@@ -56,11 +56,42 @@ final class ArgumentLayoutTests: CaptureContextRuleTestCase {
 			""")
 	}
 
-	func testTwoLabeledArgumentsBreak() {
-		assertLayout("someFunctionCall(arg1: 0, arg2: 0)", """
-			someFunctionCall(
-				arg1: 0,
-				arg2: 0
+	/// Two labeled arguments on one line are the author's to judge: reported, never moved.
+	func testTwoLabeledArgumentsAreReportedNotMoved() {
+		let sources: [String] = [
+			"someFunctionCall(arg1: 0, arg2: 0)",
+			"let user: User = fetchUser(byID: id, includingArchived: true)",
+		]
+
+		for source in sources {
+			XCTAssertEqual(formatted(source, enabling: rules), source)
+			XCTAssertEqual(findings(in: source, enabling: rules).map(\.message.text), [ArgumentLayout.twoLabeledSummary])
+		}
+
+		// Broken by hand, the call is left alone too.
+		assertUnchanged("""
+			let user: User = fetchUser(
+				byID: id,
+				includingArchived: true
+			)
+			""")
+	}
+
+	func testAFormatCommentSilencesTwoLabeledArguments() {
+		assertUnchanged("""
+			// format:disable:next argument-layout
+			let user: User = fetchUser(byID: id, includingArchived: true)
+			""")
+	}
+
+	/// Past its line limit, a call with two labeled arguments still breaks.
+	func testTwoLabeledArgumentsPastTheLimitBreak() {
+		assertLayout("""
+			let user: User = fetchUser(byIdentifierFromTheAccountsDirectory: id, includingArchivedAccounts: true)
+			""", """
+			let user: User = fetchUser(
+				byIdentifierFromTheAccountsDirectory: id,
+				includingArchivedAccounts: true
 			)
 			""")
 	}
@@ -145,22 +176,24 @@ final class ArgumentLayoutTests: CaptureContextRuleTestCase {
 
 	func testALoneCallThatBreaksIsHugged() {
 		assertLayout("""
-			someFunctionCall(anotherCall(arg1: "first-argument", arg2: "second-argument"))
+			someFunctionCall(anotherCall(arg1: "first-argument", arg2: "second-argument", arg3: 3))
 			""", """
 			someFunctionCall(anotherCall(
 				arg1: "first-argument",
-				arg2: "second-argument"
+				arg2: "second-argument",
+				arg3: 3
 			))
 			""")
 
 		assertLayout("""
-			.sheet(item: $store.scope(state: \\.settings, action: \\.settings)) { settingsStore in
+			.sheet(item: $store.scope(state: \\.settings, action: \\.settings, animation: .default)) { settingsStore in
 				SettingsView(settingsStore)
 			}
 			""", """
 			.sheet(item: $store.scope(
 				state: \\.settings,
-				action: \\.settings
+				action: \\.settings,
+				animation: .default
 			)) { settingsStore in
 				SettingsView(settingsStore)
 			}
@@ -169,12 +202,13 @@ final class ArgumentLayoutTests: CaptureContextRuleTestCase {
 
 	func testAThirdCallOnTheLineBreaks() {
 		assertLayout("""
-			await send(.event(.loginResponse(arg1: "first-argument", arg2: "second-argument")))
+			await send(.event(.loginResponse(arg1: "first-argument", arg2: "second-argument", arg3: 3)))
 			""", """
 			await send(
 				.event(.loginResponse(
 					arg1: "first-argument",
-					arg2: "second-argument"
+					arg2: "second-argument",
+					arg3: 3
 				))
 			)
 			""")
@@ -182,12 +216,13 @@ final class ArgumentLayoutTests: CaptureContextRuleTestCase {
 
 	func testOtherArgumentsWrapEveryCallOnItsOwn() {
 		assertLayout("""
-			ExerciseRow(store: rowStore.scope(state: \\.row, action: \\.row), isCompact: true)
+			ExerciseRow(store: rowStore.scope(state: \\.row, action: \\.row, animation: .default), isCompact: true)
 			""", """
 			ExerciseRow(
 				store: rowStore.scope(
 					state: \\.row,
-					action: \\.row
+					action: \\.row,
+					animation: .default
 				),
 				isCompact: true
 			)
@@ -214,12 +249,13 @@ final class ArgumentLayoutTests: CaptureContextRuleTestCase {
 	/// A closure written after a breaking lone call is another argument: no hug.
 	func testAClosureArgumentAfterABreakingCallBreaksTheList() {
 		assertLayout("""
-			organization = try organization.applying(.setSpaceAppearance(id: space.id, tint: 10), uuid: { UUID() })
+			organization = try organization.applying(.setSpaceAppearance(id: space.id, tint: 10, isPinned: true), uuid: { UUID() })
 			""", """
 			organization = try organization.applying(
 				.setSpaceAppearance(
 					id: space.id,
-					tint: 10
+					tint: 10,
+					isPinned: true
 				),
 				uuid: { UUID() }
 			)
@@ -352,9 +388,12 @@ final class ArgumentLayoutTests: CaptureContextRuleTestCase {
 		configuration.indentation = .tabs(1)
 		assertFormatting(
 			ArgumentLayout.self,
-			input: "someFunctionCall1️⃣(arg1: 0, arg2: 0)",
-			expected: "someFunctionCall(\n\targ1: 0,\n\targ2: 0\n)",
-			findings: [FindingSpec("1️⃣", message: ArgumentLayout.summary)],
+			input: "someFunctionCall1️⃣(arg1: 0, arg2: 0, arg3: 0)\nsomeFunctionCall2️⃣(arg1: 0, arg2: 0)",
+			expected: "someFunctionCall(\n\targ1: 0,\n\targ2: 0,\n\targ3: 0\n)\nsomeFunctionCall(arg1: 0, arg2: 0)",
+			findings: [
+				FindingSpec("1️⃣", message: ArgumentLayout.summary),
+				FindingSpec("2️⃣", message: ArgumentLayout.twoLabeledSummary),
+			],
 			configuration: configuration
 		)
 	}
