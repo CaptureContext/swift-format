@@ -68,6 +68,7 @@ Here's the list of available rules:
 - [ReturnVoidInsteadOfEmptyTuple](#ReturnVoidInsteadOfEmptyTuple)
 - [SwiftTestingNamingConventions](#SwiftTestingNamingConventions)
 - [swiftui-state-qualified](#swiftui-state-qualified)
+- [switch-case-layout](#switch-case-layout)
 - [switch-case-separation](#switch-case-separation)
 - [tab-indentation](#tab-indentation)
 - [ternary-indentation](#ternary-indentation)
@@ -975,6 +976,47 @@ Architecture or defines its own `State` types.
 Format: Rewrites `@State` as `@SwiftUI.State`.
 
 `swiftui-state-qualified` rule can format your code automatically.
+
+### switch-case-layout
+
+A switch lays its cases out one way: every body on the case line, or every body on the line
+after its case.
+
+Guide: switch-case-layout (swift-style control-flow › Switch).
+
+```swift
+// ❌ a complex case in a compact switch
+switch action {
+case .open: openWindow()
+case let .move(window, space):
+	window.setFrame(layout.frame(for: window, in: space))
+	store.send(.moved(window.id))
+}
+
+// ✅
+switch action {
+case .open:
+	openWindow()
+case let .move(window, space):
+	window.setFrame(layout.frame(for: window, in: space))
+	store.send(.moved(window.id))
+}
+```
+
+The layout follows what the switch already shows, so no length is measured:
+- a blank line between cases makes it expanded: every body on the next line (and
+  `switch-case-separation` puts a blank line before every case);
+- otherwise a body on its own line makes it medium: every body on the next line;
+- otherwise it is compact and stays as written. Several statements on one case line count as a
+  body that needs its own lines.
+
+Cases inside `#if` have the directive's lines around them; such switches are left alone.
+
+Format: Moves each body on its case line to the next line, one level in from the case, one
+statement per line without semicolons. A body with a comment on the case line is reported but
+not moved.
+
+`switch-case-layout` rule can format your code automatically.
 
 ### switch-case-separation
 

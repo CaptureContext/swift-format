@@ -74,6 +74,11 @@ public class RuleMask {
     visitor.walk(node)
     allRulesIgnoredRanges = visitor.allRulesIgnoredRanges
     ruleMap = visitor.ruleMap
+
+    // CaptureContext fork: SwiftLint-style `// format:disable…` comments.
+    let directives = DisableDirectives(tree: node, converter: sourceLocationConverter)
+    allRulesIgnoredRanges += directives.allRules
+    for (rule, ranges) in directives.rules { ruleMap[rule, default: []] += ranges }
   }
 
   /// Returns the `RuleState` for the given rule at the provided location.

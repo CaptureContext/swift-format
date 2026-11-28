@@ -27,6 +27,7 @@ add_library(SwiftFormat
   Core/Context.swift
   Core/DocumentationComment.swift
   Core/DocumentationCommentText.swift
+  Core/DisableDirectives.swift
   Core/Finding+Convenience.swift
   Core/FindingEmitter.swift
   Core/FormatPipeline.swift
@@ -91,6 +92,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/ReducerActionEquatable.swift
   Rules/CaptureContext/ReducerNameSuffix.swift
   Rules/CaptureContext/SwiftUIStateQualified.swift
+  Rules/CaptureContext/SwitchCaseLayout.swift
   Rules/CaptureContext/SwitchCaseSeparation.swift
   Rules/CaptureContext/TabIndentation.swift
   Rules/CaptureContext/TernaryIndentation.swift

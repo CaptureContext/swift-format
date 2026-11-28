@@ -82,6 +82,7 @@
     "reducer-action-equatable": false,
     "reducer-name-suffix": false,
     "swiftui-state-qualified": true,
+    "switch-case-layout": true,
     "switch-case-separation": true,
     "tab-indentation": true,
     "ternary-indentation": true,

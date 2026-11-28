@@ -531,6 +531,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(NeverUseForceTry.visit, for: node)
     visitIfEnabled(NeverUseImplicitlyUnwrappedOptionals.visit, for: node)
     visitIfEnabled(OrderedImports.visit, for: node)
+    visitIfEnabled(SwitchCaseLayout.visit, for: node)
     visitIfEnabled(SwitchCaseSeparation.visit, for: node)
     visitIfEnabled(TabIndentation.visit, for: node)
     visitIfEnabled(TernaryIndentation.visit, for: node)
@@ -557,6 +558,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: NeverUseForceTry.self, for: node)
     onVisitPost(rule: NeverUseImplicitlyUnwrappedOptionals.self, for: node)
     onVisitPost(rule: OrderedImports.self, for: node)
+    onVisitPost(rule: SwitchCaseLayout.self, for: node)
     onVisitPost(rule: SwitchCaseSeparation.self, for: node)
     onVisitPost(rule: TabIndentation.self, for: node)
     onVisitPost(rule: TernaryIndentation.self, for: node)
@@ -758,6 +760,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "guard-two-line", rewrite: { GuardTwoLine(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "pattern-let", rewrite: { PatternLet(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "swiftui-state-qualified", rewrite: { SwiftUIStateQualified(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "switch-case-layout", rewrite: { SwitchCaseLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "switch-case-separation", rewrite: { SwitchCaseSeparation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "ternary-indentation", rewrite: { TernaryIndentation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-operator", rewrite: { TrailingOperator(context: $0).rewrite($1) }),

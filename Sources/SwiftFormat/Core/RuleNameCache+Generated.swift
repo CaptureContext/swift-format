@@ -73,6 +73,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(ReturnVoidInsteadOfEmptyTuple.self): "ReturnVoidInsteadOfEmptyTuple",
   ObjectIdentifier(SwiftTestingNamingConventions.self): "SwiftTestingNamingConventions",
   ObjectIdentifier(SwiftUIStateQualified.self): "swiftui-state-qualified",
+  ObjectIdentifier(SwitchCaseLayout.self): "switch-case-layout",
   ObjectIdentifier(SwitchCaseSeparation.self): "switch-case-separation",
   ObjectIdentifier(TabIndentation.self): "tab-indentation",
   ObjectIdentifier(TernaryIndentation.self): "ternary-indentation",

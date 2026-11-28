@@ -40,6 +40,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | pattern-let | format | `pattern-let` |
 | swiftui-state-qualified | format | `swiftui-state-qualified` |
 | switch-case-separation | format | `switch-case-separation` |
+| switch-case-layout | format | `switch-case-layout` |
 | ternary-indentation | format | `ternary-indentation` |
 | trailing-operator | format | `trailing-operator` |
 | type-sugar | format | `UseShorthandTypeNames` (upstream) |
@@ -73,14 +74,13 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | responsibility-names | not started | |
 | spi-internals | not started | |
 | struct-initializers | not started | |
-| switch-case-layout | not started | |
 | switch-true | not started | |
 | ternary-switch | not started | |
 | type-layout | not started | |
 | type-on-the-left | not started | |
 | weak-captures | not started | |
 
-15 format (3 partly), 12 lint (3 partly; tab-indentation's whitespace parts also format), 22 not started.
+16 format (3 partly), 12 lint (3 partly; tab-indentation's whitespace parts also format), 21 not started.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,
@@ -201,6 +201,38 @@ In arx-browser the guard rules report 1,597 guards in 535 files:
 | guard-trivial-else-block | 79 | |
 | guard-condition-on-keyword-line | 6 | |
 | guard-split-else-block | 3 | |
+
+## Switch layout
+
+Decided 2026-11-28. A switch is consistent: every body on its case line, or every body on the next
+line. What the switch already shows decides which, so nothing is measured:
+
+- a blank line between cases: expanded, every body on the next line and a blank line before every
+  case (`switch-case-layout` and `switch-case-separation`);
+- otherwise any body on its own line (or several statements on one case line): medium, every body
+  on the next line;
+- otherwise compact, left as written.
+
+Whether a case is complex enough to separate stays the author's: the guide's "complex case in a
+compact switch" becomes medium, not expanded. In arx-browser `switch-case-layout` moves 907 bodies
+in 94 files; one multi-line case, such as a three-line ternary, moves its one-line siblings too.
+`// format:disable:next switch-case-layout` above a switch keeps its layout.
+
+## Disable comments
+
+Besides swift-format's `// swift-format-ignore[: Rule]` and `// swift-format-ignore-file`:
+
+```swift
+// format:disable trailing-operator ternary-indentation   off from here…
+// format:enable trailing-operator ternary-indentation    …to here, or to the end of the file
+// format:disable:next switch-case-layout                  the next line
+let value = a + // format:disable:this trailing-operator   this line
+// format:disable:previous trailing-operator               the previous line
+```
+
+Rules are separated by spaces or commas; no rules, or `all`, means every rule. A line-scoped
+directive covers the whole statement or declaration that starts on its line, so `disable:next`
+above a `switch` or `guard` covers all of it. Lint and format both honour them.
 
 ## Open questions
 

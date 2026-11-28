@@ -210,11 +210,14 @@ final class CaptureContextPipelineTests: XCTestCase {
 					+ value
 					+ 1
 					switch intent {
-					case let .open(url): return url.count
+					case let .open(url):
+						return url.count
 
-					case let .search(query, engine): return engine.url(for: query)
+					case let .search(query, engine):
+						return engine.url(for: query)
 
-					case .labeled(label, let value): return value
+					case .labeled(label, let value):
+						return value
 					}
 				}
 			}
