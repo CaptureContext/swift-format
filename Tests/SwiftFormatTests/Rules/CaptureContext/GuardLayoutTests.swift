@@ -121,6 +121,66 @@ final class GuardLayoutTests: CaptureContextRuleTestCase {
 			""")
 	}
 
+	// MARK: - Three or more conditions (guard-trivial-else-block.md)
+
+	func testThreeConditionsOnOneLineAreListed() {
+		assertGuards("""
+			guard isSidebarEnabled, isToolbarVisible, !isContentLoading else { return }
+			""", """
+			guard
+				isSidebarEnabled,
+				isToolbarVisible,
+				!isContentLoading
+			else { return }
+			""")
+
+		assertGuards("""
+			guard let self, let firstInt = numbers.first, firstInt.isMultiple(of: 2) else { return nil }
+			""", """
+			guard
+				let self,
+				let firstInt = numbers.first,
+				firstInt.isMultiple(of: 2)
+			else { return nil }
+			""")
+	}
+
+	func testThreeConditionsWithABlockAreListed() {
+		assertGuards("""
+			guard speed > 0, rows > 0, sidebarWidth > 40 else {
+				logger.logError("bad layout")
+				return
+			}
+			""", """
+			guard
+				speed > 0,
+				rows > 0,
+				sidebarWidth > 40
+			else {
+				logger.logError("bad layout")
+				return
+			}
+			""")
+	}
+
+	func testTwoConditionsAndListsStay() {
+		assertUnchanged("guard isEnabled, isLoaded else { return }")
+		assertUnchanged("""
+			guard
+				isEnabled,
+				isLoaded
+			else { return }
+			""")
+		assertUnchanged("""
+			guard
+				isSidebarEnabled,
+				isToolbarVisible,
+				!isContentLoading
+			else { return }
+			""")
+		assertUnchanged("items.forEach { guard a, b, c else { return }; use($0) }")
+	}
+
 	// MARK: - guard-two-line.md
 
 	func testTwoLineAvoidExamples() {

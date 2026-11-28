@@ -27,6 +27,23 @@ import SwiftSyntax
 /// else { return nil }
 /// ```
 ///
+/// Three or more conditions on the `guard` line are listed the same way:
+///
+/// ```swift
+/// // ❌
+/// guard isSidebarEnabled, isToolbarVisible, !isContentLoading else { return }
+///
+/// // ✅
+/// guard
+/// 	isSidebarEnabled,
+/// 	isToolbarVisible,
+/// 	!isContentLoading
+/// else { return }
+/// ```
+///
+/// Two conditions on the `guard` line stay as written. A guard that shares its line with other
+/// code (a one-line closure) is left alone.
+///
 /// Format: Gives every condition its own line one level in from `guard`, the first one included,
 /// moving each condition's continuation lines with it, and puts `else` on its own line at the
 /// guard's indentation when it shares the last condition's line. The guide page asks for exactly
@@ -38,6 +55,8 @@ public final class GuardConditionOnKeywordLine: SyntaxFormatRule {
 	public override class var ruleName: String { "guard-condition-on-keyword-line" }
 
 	public static let summary: String = "When a guard's conditions take several lines, put the first one on the line after `guard` too."
+
+	public static let listSummary: String = "List three or more guard conditions one per line under `guard`."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: GuardConditionOnKeywordLineCollector = .init(rule: self, tree: node)
@@ -78,9 +97,19 @@ private final class GuardConditionOnKeywordLineCollector: SyntaxVisitor {
 			.prefix { $0.position <= lastStart.position }
 			.contains { $0.leadingTrivia.hasNewline }
 
-		guard laterConditionStartsLine else { return .visitChildren }
+		// Three or more conditions on the `guard` line are listed under it (guard-trivial-else-block:
+		// "With more, listing them one per line under `guard` is generally better"). A guard that
+		// shares its line with other code, such as a one-line closure, is left alone.
+		let crowdsTheGuardLine: Bool = !laterConditionStartsLine
+		&& conditions.count >= 3
+		&& node.guardKeyword.startsLine
 
-		rule.diagnose("\(GuardConditionOnKeywordLine.summary)", on: node.guardKeyword)
+		guard laterConditionStartsLine || crowdsTheGuardLine else { return .visitChildren }
+
+		rule.diagnose(
+			crowdsTheGuardLine ? "\(GuardConditionOnKeywordLine.listSummary)" : "\(GuardConditionOnKeywordLine.summary)",
+			on: node.guardKeyword
+		)
 
 		let holdsMultilineString: Bool = node.conditions.tokens(viewMode: .sourceAccurate)
 			.contains { $0.tokenKind == .multilineStringQuote }
