@@ -7,6 +7,23 @@ swift-format's line-width printer can't express. So the fork keeps swift-format'
 protocols, generated pipeline, configuration, findings, ignore directives, CLI, test harness) and
 bypasses the printer.
 
+## How the fork relates to the guide
+
+Decided by the user 2026-11-28; every rule follows these.
+
+- The guide's text and examples are the reference for the tool, never the other way round. Notes
+  in the guide that mention tool thresholds are implementation details, not reference.
+- Requirement: `format` never produces output the guide calls wrong.
+- Goal, not requirement: leave contextually correct code shaped with intent alone. Such code can
+  use the `format:disable` and `format:stash` comments.
+- Some judgement rules are formalized into thresholds, so they are likely to be triggered. A
+  threshold is a pick, not the rule.
+- Per rule, when it can't guarantee guide-correct output: keep the autofix if conflicts are rare
+  and the automation is useful; make it a warning if the ratio of conflicts to improvements isn't
+  good enough; don't support it if it is very context-dependent (logical code grouping, for
+  example).
+- Warnings never fail validation; they point a person or agent at the file to adjust.
+
 ## How layout works
 
 `Configuration.usePrettyPrinter` (default `false` here, `true` upstream) decides whether output goes
@@ -58,29 +75,29 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | naming | lint, partly | `acronym-case`, `prefer-lower-camel-case`, `type-names-should-be-capitalized`; warnings only, at declarations only |
 | tab-indentation | format, partly | `tab-indentation` (converts when a file's level width is clear), `trailing-whitespace`, `final-newline` |
 | ternary-nesting | lint | `ternary-nesting` |
-| closure-attribute-order | not started | |
-| closure-types | not started | |
-| error-reporting | not started | |
-| explicit-access-control | not started | |
-| explicit-self | not started | |
-| extension-generic-constraints | not started | `UseShorthandTypeNames` is patched to leave extended types alone |
-| function-references | not started | |
-| generic-declarations | not started | |
-| golden-path | not started | upstream `UseEarlyExits` is off: its rewrite builds guards for the printer to lay out |
-| guard-groups | not started | |
-| inlinable-public-api | not started | |
-| modifier-order | not started | |
+| closure-attribute-order | format | `closure-attribute-order`: reorders type attributes, which means nothing to the compiler |
+| closure-types | not started | layout of long closure types, like function-declarations; a later autofix |
+| error-reporting | lint | `error-reporting`: a dropped `try?`, an empty `catch`, a `catch` that only prints; warning, since `withErrorReporting` is a dependency |
+| explicit-access-control | format | `explicit-access-control`: writes `internal` where it is the default; members of a `public`/`private` extension are a warning |
+| explicit-self | not started | warning candidate for initializer assignments; members next to `super` need name resolution |
+| extension-generic-constraints | format | `extension-generic-constraints`: `extension [Tab]` → `extension Array where Element == Tab` |
+| function-references | not started | warning candidate (a closure that only forwards its parameters); the rewrite changes overload resolution |
+| generic-declarations | not started | layout of generic lists and `where` clauses; a later autofix |
+| golden-path | not supported | restructuring control flow depends on what the code does; upstream `UseEarlyExits` is off |
+| guard-groups | not supported | logical grouping |
+| inlinable-public-api | not started | warning candidate, opt-in: only general-purpose packages want it |
+| modifier-order | format | `modifier-order`: access first, `override` before `static`/`class`/`final`, others in place |
 | nested-call-hugging | format | `argument-layout` hugs the calls it breaks; `nested-call-hugging` hugs wrapped lone calls and reports three calls open on a line |
-| responsibility-names | not started | |
-| spi-internals | not started | |
-| struct-initializers | not started | |
-| switch-true | not started | |
-| ternary-switch | not started | |
-| type-layout | not started | |
-| type-on-the-left | not started | |
-| weak-captures | not started | |
+| responsibility-names | lint | `responsibility-names`: `…Manager`, `…Helper`, `…Handler`, `…Coordinator` with a domain in front |
+| spi-internals | lint | `spi-internals`: `@_spi(Internals)` without `_`, `_` outside Internals; mirrors of public APIs aren't decidable |
+| struct-initializers | not started | warning candidate (defaults on stored properties, no explicit init); needs a decision on SwiftUI views and private structs |
+| switch-true | lint | `switch-true`: every case tests one value; whether an `if` chain should switch is judgement |
+| ternary-switch | lint, partly | `ternary-nesting` reports nested ternaries; an `if` chain of three or more is a warning candidate |
+| type-layout | not started | warning candidate: member order and non-`final` classes; reordering members moves comments and groups |
+| type-on-the-left | format | `type-on-the-left`: `T(…)`/`T.member` after `: T` becomes `.init(…)`/`.member`; without an annotation, `explicit-property-type` reports |
+| weak-captures | lint, partly | `weak-captures`: `self?.` in two or more statements; whether a closure should capture weakly needs types |
 
-20 format (2 partly), 9 lint (1 partly), 20 not started.
+26 format (2 partly), 14 lint (3 partly), 7 not started, 2 not supported.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,
@@ -182,6 +199,8 @@ Two measurements, both existing; `GuardShape` holds them:
 | 11 | `else {` alone under the condition | any | no | `condition else {` block | yes | yes | guard-split-else-block |
 | 12 | conditions below `guard`, block with one statement | — | yes | `else { … }` | yes | yes | guard-trivial-else-block |
 | 13 | first condition on the `guard` line, others below | — | — | every condition below `guard` | yes | yes | guard-condition-on-keyword-line |
+| 14 | three or more conditions on the `guard` line | any | any | every condition below `guard`, `else` closing the list; an exit more than 16 longer than the longest condition gets a block | yes | yes | guard-condition-on-keyword-line |
+| 15 | two conditions on the `guard` line | yes | — | kept (two short conditions may stay) | no | no | — |
 
 ```swift
 // 1 and 5: both kept, the guard fits
@@ -207,6 +226,15 @@ guard let first = candidates.first(where: { $0.isEligibleForTheCurrentSelection 
 guard let first = candidates.first(where: { $0.isEligibleForTheCurrentSelection })
 else { return nil }
 
+// 14: three conditions that share an exit
+guard isSidebarEnabled, isToolbarVisible, !isContentLoading else { return }
+// →
+guard
+	isSidebarEnabled,
+	isToolbarVisible,
+	!isContentLoading
+else { return }
+
 // 9: a short condition under a much longer exit
 guard let self
 else { throw LocalError.somethingUnexpectedHappened }
@@ -221,9 +249,8 @@ Rows 1 and 5 cover any single short exit, not only the guide's `return`, `return
 pages as they stand; they are the ones to look at if the author's-choice principle should reach
 further. No threshold beyond L and S is used; none is proposed.
 
-Guide pages that need softer wording for rows 1 and 5: `guard-trivial-else-block` (calls the
-block form wrong for a trivial exit) and `guard-complex-else-block` (calls a one-line guard with a
-long exit wrong even where it fits the line).
+The guard pages now say both forms are correct for a trivial exit and that tools leave either form
+where the guard fits the line.
 
 `guard-trivial-else-block` now names the statement it moves: "Put the short exit on the `else`
 line, below the condition: `else { return nil }`. The guard is too long for one line."
@@ -231,7 +258,9 @@ line, below the condition: `else { return nil }`. The guard is too long for one 
 In arx-browser the guard rules now report 1,355 guards (1,597 before this revision):
 guard-two-line 718, guard-complex-else-block 560, guard-trivial-else-block 74,
 guard-split-else-block 3. Formatting with every default changes 1,913 files; a second pass
-changes none. `prefer-lower-camel-case` reports 44 names, `acronym-case` none.
+changes none. `prefer-lower-camel-case` reports 44 names, `acronym-case` none. With the
+listing of three or more conditions, 218 more guards change; formatting with every default then
+changes 1,947 files and a second pass still changes none.
 
 ## Argument layout
 
@@ -335,8 +364,10 @@ line. What the switch already shows decides which, so nothing is measured:
   `Mode.dark`, `return .none`, on the line after its case) goes back on the case lines when each
   joined line fits the preferred line limit. Bodies that call something stay medium.
 
-Whether a case is complex enough to separate stays the author's: the guide's "complex case in a
-compact switch" becomes medium, not expanded. In arx-browser `switch-case-layout` moves 907 bodies
+A switch the rule rewrites must not come out medium with a complex case, which the guide calls
+wrong: when a case has three or more statements or one over several lines (a pick), the rewritten
+switch is expanded, with a blank line before every later case. A switch already written medium is
+left as the author wrote it. In arx-browser `switch-case-layout` moves 907 bodies
 in 94 files; one multi-line case, such as a three-line ternary, moves its one-line siblings too.
 `// format:disable:next switch-case-layout` above a switch keeps its layout.
 
@@ -564,3 +595,29 @@ it would compare a name with its `.camel` form after setting the leading `_`/`__
 and brand cases would need to be handled in the library, or allowed by the rule. It would add
 swift-casification and its dependencies (swift-concurrency-extras, xctest-dynamic-overlay,
 swift-keypaths-extensions, swift-keypath-mapping) to the formatter's package.
+
+## Guide examples through `format`
+
+Every `::prefer` and `::avoid` example of every guide page, run through `format` with the
+defaults (2026-11-28, at commit `586aba9`; the full listing is in the session notes,
+`guide-examples-through-format-586aba9.md`): 423 examples, 220 prefer, 199 avoid.
+Placeholders (`{ ... }`, `...`, `// body`) are replaced with code that parses.
+
+- **Prefer, 39 changed.**
+  - 31 only gain `internal` on a file-scope declaration (`let spacing: CGFloat = isCompact ? 4 : 8`).
+    The guide's examples elide access control; in production code the result is what
+    explicit-access-control asks for.
+  - 8 are laid out by rules the user kept on 2026-11-28, and each output is a shape the guide shows
+    as correct:
+    - function-declarations (6), for example `internal init(title: String, count: Int)` with one
+      parameter per line;
+    - argument-layout (1), `request.matches(state.main, state.windows, closing: tabID)` with one
+      argument per line;
+    - closure-layout (1), a 93-character `map { … }` broken after `{`.
+
+    They depart from the goal of leaving intended code alone, not from the requirement.
+- **Avoid, 128 changed, 71 unchanged.** No changed example comes out in a shape `format` produced
+  and the guide calls wrong. Some keep the page's own problem, which a warning reports or which
+  isn't supported: golden-path, dense-span, naming, explicit-self, ternary-switch, type-layout's
+  member order. The one violation found, "a complex case in a compact switch" coming out medium,
+  is fixed (see Switch layout).

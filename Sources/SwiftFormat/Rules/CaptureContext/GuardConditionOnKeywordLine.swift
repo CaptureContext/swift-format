@@ -4,6 +4,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+import Foundation
 import SwiftSyntax
 
 /// When a guard's conditions take several lines, put the first one on the line after `guard`
@@ -160,6 +161,26 @@ private final class GuardConditionOnKeywordLineCollector: SyntaxVisitor {
 		if !node.elseKeyword.leadingTrivia.hasNewline, let previous = node.elseKeyword.previousToken(viewMode: .sourceAccurate) {
 			edits.setTrailingTrivia(edits.trailingTrivia(of: previous).withoutTrailingWhitespace, of: previous)
 			edits.setLeadingTrivia(edits.newLine(indentation: guardIndentation), of: node.elseKeyword)
+		}
+
+		// Listed, each condition is measured on its own: an `else` statement more than 16 characters
+		// longer than the longest one gets a block, as guard-complex-else-block would ask next.
+		if crowdsTheGuardLine {
+			let shape: GuardShape = .init(node, measure: rule.context.lineMeasure)
+			let longest: Int = conditions
+				.flatMap { $0.condition.trimmedDescription.split(whereSeparator: \.isNewline) }
+				.map { $0.trimmingCharacters(in: .whitespaces).count }
+				.max() ?? 0
+
+			if
+				!shape.bodyIsMultiline,
+				!shape.bodyHasComment,
+				!shape.trailingComment,
+				let length = shape.statementLength,
+				length > longest + GuardShape.elseAllowance
+			{
+				edits.expandBody(of: shape, unit: rule.context.indentationUnit)
+			}
 		}
 
 		return .visitChildren

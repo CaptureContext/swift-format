@@ -145,6 +145,23 @@ final class GuardLayoutTests: CaptureContextRuleTestCase {
 			""")
 	}
 
+	/// From arx-browser: listed, the conditions are measured one by one, so a long exit gets its
+	/// block in the same pass.
+	func testThreeListedConditionsWithALongExitGetABlock() {
+		assertGuards("""
+			guard isAvailable, requests.count < 16, nextRequest < UInt64.max
+			else { throw ChromiumDeveloperFailure.unavailable }
+			""", """
+			guard
+				isAvailable,
+				requests.count < 16,
+				nextRequest < UInt64.max
+			else {
+				throw ChromiumDeveloperFailure.unavailable
+			}
+			""")
+	}
+
 	func testThreeConditionsWithABlockAreListed() {
 		assertGuards("""
 			guard speed > 0, rows > 0, sidebarWidth > 40 else {
