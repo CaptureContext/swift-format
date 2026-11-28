@@ -125,7 +125,17 @@ final class GuardLayoutTests: CaptureContextRuleTestCase {
 			""")
 	}
 
-	/// The guide marks this one-liner wrong, but it is 78 characters: within the limit, so it stays.
+	/// The guide's "long condition with the exit squeezed on": 94 characters.
+	func testALongConditionWithTheExitSqueezedOn() {
+		assertGuards("""
+			guard let pattern = loadAHAPPattern(named: "ShieldTransient", bundle: .module) else { return }
+			""", """
+			guard let pattern = loadAHAPPattern(named: "ShieldTransient", bundle: .module)
+			else { return }
+			""")
+	}
+
+	/// Within 80 characters a one-liner stays, whatever its weight.
 	func testA78CharacterOneLinerStays() {
 		assertUnchanged("""
 			guard let pattern = loadAHAPPattern(named: "ShieldTransient") else { return }
@@ -135,7 +145,7 @@ final class GuardLayoutTests: CaptureContextRuleTestCase {
 	func testTwoLinePreferExamples() {
 		assertUnchanged("""
 			func examples() throws -> Int? {
-				guard let pattern = loadAHAPPattern(named: "ShieldTransient")
+				guard let pattern = loadAHAPPattern(named: "ShieldTransient", bundle: .module)
 				else { return }
 
 				guard let first = candidates.first(where: condition)

@@ -183,9 +183,9 @@ guard example else {
 | one-liner over 80 | guard-two-line | `else { … }` to the next line |
 | `else { … }` with a long statement, several statements or a trailing comment | guard-complex-else-block | block, `else {` up to the condition; the comment moves into the block |
 
-A two-line guard that would fit on one line stays two lines: the guide allows both. The guide's ❌
-`guard let pattern = loadAHAPPattern(named: "ShieldTransient") else { return }` is 78 characters,
-so it stays. Each rule produces the shape the others would ask for, so the result doesn't depend on
+A two-line guard that would fit on one line stays two lines: the guide allows both. The guide's
+"long condition with the exit squeezed on" example was 78 characters, inside the limit; it now
+reads `loadAHAPPattern(named: "ShieldTransient", bundle: .module)` (94). Each rule produces the shape the others would ask for, so the result doesn't depend on
 their order (tested both ways).
 
 In arx-browser the guard rules report 1,597 guards in 535 files:
