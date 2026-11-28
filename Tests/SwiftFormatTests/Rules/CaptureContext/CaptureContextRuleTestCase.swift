@@ -83,6 +83,8 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			OperatorLayout.ruleName,
 			ClosureLayout.ruleName,
 			AcronymCase.ruleName,
+			ExplicitAccessControl.ruleName,
+			ModifierOrder.ruleName,
 		])
 	}
 

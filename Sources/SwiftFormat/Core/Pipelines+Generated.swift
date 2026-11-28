@@ -529,6 +529,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(CommentSpacing.visit, for: node)
     visitIfEnabled(DenseSpan.visit, for: node)
     visitIfEnabled(DocumentationParameters.visit, for: node)
+    visitIfEnabled(ExplicitAccessControl.visit, for: node)
     visitIfEnabled(FileScopedDeclarationPrivacy.visit, for: node)
     visitIfEnabled(FinalNewline.visit, for: node)
     visitIfEnabled(FunctionDeclarations.visit, for: node)
@@ -537,6 +538,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(GuardSplitElseBlock.visit, for: node)
     visitIfEnabled(GuardTrivialElseBlock.visit, for: node)
     visitIfEnabled(GuardTwoLine.visit, for: node)
+    visitIfEnabled(ModifierOrder.visit, for: node)
     visitIfEnabled(NestedCallHugging.visit, for: node)
     visitIfEnabled(NeverForceUnwrap.visit, for: node)
     visitIfEnabled(NeverUseForceTry.visit, for: node)
@@ -563,6 +565,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: CommentSpacing.self, for: node)
     onVisitPost(rule: DenseSpan.self, for: node)
     onVisitPost(rule: DocumentationParameters.self, for: node)
+    onVisitPost(rule: ExplicitAccessControl.self, for: node)
     onVisitPost(rule: FileScopedDeclarationPrivacy.self, for: node)
     onVisitPost(rule: FinalNewline.self, for: node)
     onVisitPost(rule: FunctionDeclarations.self, for: node)
@@ -571,6 +574,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: GuardSplitElseBlock.self, for: node)
     onVisitPost(rule: GuardTrivialElseBlock.self, for: node)
     onVisitPost(rule: GuardTwoLine.self, for: node)
+    onVisitPost(rule: ModifierOrder.self, for: node)
     onVisitPost(rule: NestedCallHugging.self, for: node)
     onVisitPost(rule: NeverForceUnwrap.self, for: node)
     onVisitPost(rule: NeverUseForceTry.self, for: node)
@@ -756,6 +760,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "attributed-declaration-spacing", rewrite: { AttributedDeclarationSpacing(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "closure-layout", rewrite: { ClosureLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "do-not-use-semicolons", rewrite: { DoNotUseSemicolons(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "explicit-access-control", rewrite: { ExplicitAccessControl(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "file-scoped-declaration-privacy", rewrite: { FileScopedDeclarationPrivacy(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "final-newline", rewrite: { FinalNewline(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "fully-indirect-enum", rewrite: { FullyIndirectEnum(context: $0).rewrite($1) }),
@@ -766,6 +771,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "guard-split-else-block", rewrite: { GuardSplitElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-trivial-else-block", rewrite: { GuardTrivialElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-two-line", rewrite: { GuardTwoLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "modifier-order", rewrite: { ModifierOrder(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "nested-call-hugging", rewrite: { NestedCallHugging(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "no-access-level-on-extension-declaration", rewrite: { NoAccessLevelOnExtensionDeclaration(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "no-assignment-in-expressions", rewrite: { NoAssignmentInExpressions(context: $0).rewrite($1) }),

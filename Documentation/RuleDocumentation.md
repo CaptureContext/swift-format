@@ -28,6 +28,7 @@ Here's the list of available rules:
 - [do-not-use-semicolons](#do-not-use-semicolons)
 - [documentation-parameters](#documentation-parameters)
 - [dont-repeat-type-in-static-properties](#dont-repeat-type-in-static-properties)
+- [explicit-access-control](#explicit-access-control)
 - [explicit-property-type](#explicit-property-type)
 - [file-scoped-declaration-privacy](#file-scoped-declaration-privacy)
 - [final-newline](#final-newline)
@@ -45,6 +46,7 @@ Here's the list of available rules:
 - [if-multiline-conditions](#if-multiline-conditions)
 - [legacy-reduce-into](#legacy-reduce-into)
 - [legacy-view-store](#legacy-view-store)
+- [modifier-order](#modifier-order)
 - [nested-call-hugging](#nested-call-hugging)
 - [never-force-unwrap](#never-force-unwrap)
 - [never-use-force-try](#never-use-force-try)
@@ -420,6 +422,39 @@ Lint: Static properties of a type that return that type will yield a lint error.
 
 `dont-repeat-type-in-static-properties` is a linter-only rule.
 
+### explicit-access-control
+
+Every declaration in production code says its access level, `internal` included.
+
+Guide: explicit-access-control (swift-style declarations › General rules).
+
+```swift
+// ❌
+internal struct Profile {
+	var name: String
+	private(set) var count: Int = 0
+}
+
+// ✅
+internal struct Profile {
+	internal var name: String
+	internal private(set) var count: Int = 0
+}
+```
+
+Checked: types, protocols, type aliases, functions, variables, initializers and subscripts at
+file scope and as members of types and extensions. Left alone, as the page says: enum cases,
+local declarations (anything inside a function, closure or accessor body), protocol
+requirements and the `extension` keyword itself. Tests (files that import a test library, or
+under a `Tests` directory), scripts (files with top-level statements, `main.swift`) and
+`Package.swift` may leave access control out.
+
+Format: Writes `internal`, the level the declaration already has, first among its modifiers.
+In an extension that states a level (`public extension`, `private extension`) a member's level
+is the extension's, not `internal`, so it is reported but not written.
+
+`explicit-access-control` rule can format your code automatically.
+
 ### explicit-property-type
 
 Give a property an explicit type, unless a property wrapper or macro decides it or the right
@@ -585,6 +620,23 @@ guard
 	firstInt.isMultiple(of: 2)
 else { return nil }
 ```
+
+Three or more conditions on the `guard` line are listed the same way:
+
+```swift
+// ❌
+guard isSidebarEnabled, isToolbarVisible, !isContentLoading else { return }
+
+// ✅
+guard
+	isSidebarEnabled,
+	isToolbarVisible,
+	!isContentLoading
+else { return }
+```
+
+Two conditions on the `guard` line stay as written. A guard that shares its line with other
+code (a one-line closure) is left alone.
 
 Format: Gives every condition its own line one level in from `guard`, the first one included,
 moving each condition's continuation lines with it, and puts `else` on its own line at the
@@ -763,6 +815,34 @@ Source: swift-composable-architecture (SwiftUI). Project-specific, so opt-in.
 Lint: Reports each `ViewStore` or `WithViewStore` identifier.
 
 `legacy-view-store` is a linter-only rule.
+
+### modifier-order
+
+Attributes, then access, then `override`, then `static`, `class` or `final`.
+
+Guide: modifier-order (swift-style declarations › Declaration structure).
+
+```swift
+// ❌
+override internal func viewDidMoveToWindow() {}
+static public let shared: Cache = .init()
+public static override var reuseIdentifier: String { "compact" }
+
+// ✅
+internal override func viewDidMoveToWindow() {}
+public static let shared: Cache = .init()
+public override static var reuseIdentifier: String { "compact" }
+```
+
+The order: the access level and a setter's level (`private(set)`) first, then `override`
+before `static`, `class` or `final`. Modifiers the guide doesn't order (`mutating`,
+`nonisolated`, `convenience`, `lazy`, …) keep their places among the others. Attributes aren't
+modifiers and stay in front.
+
+Format: Reorders the modifiers; the order has no meaning to the compiler. Modifiers split by a
+line break or a comment are reported but not moved.
+
+`modifier-order` rule can format your code automatically.
 
 ### nested-call-hugging
 

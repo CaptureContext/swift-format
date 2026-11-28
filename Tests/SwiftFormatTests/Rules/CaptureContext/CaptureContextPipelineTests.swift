@@ -44,14 +44,14 @@ final class CaptureContextPipelineTests: XCTestCase {
 			extension Array<Int> {}
 			extension Optional<Array<String>> {}
 			extension Dictionary<String, Int> {}
-			let values: Array<Int> = []
+			internal let values: Array<Int> = []
 
 			"""
 		let expected: String = """
 			extension Array<Int> {}
 			extension Optional<[String]> {}
 			extension Dictionary<String, Int> {}
-			let values: [Int] = []
+			internal let values: [Int] = []
 
 			"""
 
@@ -114,8 +114,8 @@ final class CaptureContextPipelineTests: XCTestCase {
 	func testCodeNoRuleOwnsComesOutByteIdentical() throws {
 		// Spaces, odd spacing, blank lines and a long line: the pretty-printer would rewrite all of
 		// them. (Trailing whitespace, the final newline and imports belong to their own rules.)
-		let source: String = "let  answer: Int = 42\n\n\n\n"
-		+ "func   compute( _ a:Int ,_ b : Int)->Int{\n"
+		let source: String = "internal let  answer: Int = 42\n\n\n\n"
+		+ "internal func   compute( _ a:Int ,_ b : Int)->Int{\n"
 		+ "    let sum = a+b\n"
 		+ "  let message: String = \"a line far longer than any limit the pretty-printer would have wrapped at, kept\"\n"
 		+ "  return sum * 2\n"
