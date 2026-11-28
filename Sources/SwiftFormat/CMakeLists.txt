@@ -69,6 +69,7 @@ add_library(SwiftFormat
   Rules/AmbiguousTrailingClosureOverload.swift
   Rules/AvoidRetroactiveConformances.swift
   Rules/BeginDocumentationCommentWithOneLineSummary.swift
+  Rules/CaptureContext/AcronymCase.swift
   Rules/CaptureContext/ActionDomains.swift
   Rules/CaptureContext/ArchitectureSupport.swift
   Rules/CaptureContext/ArgumentAlignment.swift

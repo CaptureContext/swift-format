@@ -42,7 +42,9 @@ var targets: [Target] = [
   .target(
     name: "SwiftFormat",
     dependencies: [
-      .product(name: "Markdown", package: "swift-markdown")
+      .product(name: "Markdown", package: "swift-markdown"),
+      // CaptureContext fork: acronym-case reads names with swift-casification.
+      .product(name: "Casification", package: "swift-casification"),
     ]
       + swiftSyntaxDependencies([
         "SwiftOperators", "SwiftParser", "SwiftParserDiagnostics", "SwiftSyntax", "SwiftSyntaxBuilder",
@@ -199,12 +201,14 @@ var dependencies: [Package.Dependency] {
       .package(path: "../swift-argument-parser"),
       .package(path: "../swift-markdown"),
       .package(path: "../swift-syntax"),
+      .package(path: "../swift-casification"),
     ]
   } else {
     return [
       .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.2.2"),
       .package(url: "https://github.com/swiftlang/swift-markdown.git", from: "0.2.0"),
       .package(url: "https://github.com/swiftlang/swift-syntax.git", branch: "main"),
+      .package(url: "https://github.com/capturecontext/swift-casification.git", from: "0.7.0"),
     ]
   }
 }

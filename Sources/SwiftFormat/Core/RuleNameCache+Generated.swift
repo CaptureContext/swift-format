@@ -15,6 +15,7 @@
 /// By default, the `Rule.ruleName` should be the name of the implementing rule type.
 @_spi(Testing)
 public let ruleNameCache: [ObjectIdentifier: String] = [
+  ObjectIdentifier(AcronymCase.self): "acronym-case",
   ObjectIdentifier(ActionDomains.self): "action-domains",
   ObjectIdentifier(AllPublicDeclarationsHaveDocumentation.self): "all-public-declarations-have-documentation",
   ObjectIdentifier(AlwaysUseLiteralForEmptyCollectionInit.self): "always-use-literal-for-empty-collection-init",

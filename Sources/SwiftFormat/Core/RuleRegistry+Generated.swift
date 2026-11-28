@@ -14,6 +14,7 @@
 
 @_spi(Internal) public enum RuleRegistry {
   public static let rules: [String: Bool] = [
+    "acronym-case": true,
     "action-domains": false,
     "all-public-declarations-have-documentation": false,
     "always-use-literal-for-empty-collection-init": false,
@@ -98,6 +99,7 @@
 
 /// CaptureContext fork: upstream type names accepted for the kebab-case rule names.
 public static let aliases: [String: String] = [
+    "AcronymCase": "acronym-case",
     "ActionDomains": "action-domains",
     "AllPublicDeclarationsHaveDocumentation": "all-public-declarations-have-documentation",
     "AlwaysUseLiteralForEmptyCollectionInit": "always-use-literal-for-empty-collection-init",
@@ -182,6 +184,7 @@ public static let aliases: [String: String] = [
 
 /// CaptureContext fork: the rules in `Rules/CaptureContext`, as opposed to upstream's.
 public static let captureContextRules: Set<String> = [
+    "acronym-case",
     "action-domains",
     "argument-alignment",
     "argument-layout",

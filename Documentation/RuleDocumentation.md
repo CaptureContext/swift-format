@@ -10,6 +10,7 @@ automatically.
 
 Here's the list of available rules:
 
+- [acronym-case](#acronym-case)
 - [action-domains](#action-domains)
 - [all-public-declarations-have-documentation](#all-public-declarations-have-documentation)
 - [always-use-literal-for-empty-collection-init](#always-use-literal-for-empty-collection-init)
@@ -90,6 +91,27 @@ Here's the list of available rules:
 - [use-triple-slash-for-documentation-comments](#use-triple-slash-for-documentation-comments)
 - [use-where-clauses-in-for-loops](#use-where-clauses-in-for-loops)
 - [validate-documentation-comments](#validate-documentation-comments)
+
+### acronym-case
+
+Keep every letter of an acronym in one case: `userID`, `isURLValid`, `urlString`, `JSONDecoder`.
+
+Guide: naming (swift-style fundamentals › Naming): "Keep every letter of an acronym in the same
+case (url/URL, id/ID)."
+
+A declared name is compared with its camel case (Pascal case for types) as swift-casification
+spells it, and only acronyms written partly lowercase are reported: letters the library would
+raise inside an uppercase run (`userId` → `userID`). Uppercase runs it would lower are acronyms
+or words it doesn't know (`importCSV`, `syncsWithICloud`), already in one case, and stay. A name
+with underscores or a wrong first letter is `always-use-lower-camel-case`'s. Leading `_`/`__`
+(spi-internals), a trailing `_` keyword escape and raw identifiers are left as written.
+Plural acronyms (`userIDs`, `openURLs`) and Apple's mixed-case names (`iOS`, `macOS`, `tvOS`,
+`watchOS`, `visionOS`, `iPadOS`) are accepted. A wrong first letter (`UserName`, `URLString`
+for a property) is left to `always-use-lower-camel-case`.
+
+Lint: Reports the name. It isn't renamed, as a rename can break the build.
+
+`acronym-case` is a linter-only rule.
 
 ### action-domains
 

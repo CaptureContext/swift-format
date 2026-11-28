@@ -55,7 +55,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | if-chain-separation | lint | `if-chain-separation` |
 | if-expression-assignment | lint | `if-expression-assignment` |
 | if-multiline-conditions | lint | `if-multiline-conditions` |
-| naming | lint, partly | `AlwaysUseLowerCamelCase`, `TypeNamesShouldBeCapitalized` (upstream) |
+| naming | lint, partly | `acronym-case`, `always-use-lower-camel-case`, `type-names-should-be-capitalized`; warnings only |
 | tab-indentation | lint + format | `tab-indentation` (lint); `trailing-whitespace`, `final-newline` (format) |
 | ternary-nesting | lint | `ternary-nesting` |
 | closure-attribute-order | not started | |
@@ -397,17 +397,9 @@ types and read-only properties are not.
 
 ### 3. Camel case
 
-Page: naming. `AlwaysUseLowerCamelCase` reports 44 names in arx-browser:
-
-```swift
-let extension_ = … // a keyword escape: 8 findings
-func URLInputAndSearchRemainDistinct() // test names starting with an acronym
-let ChromiumSetPageMediaBridgeSymbol = … // constants named after C symbols
-```
-
-Questions: is a trailing `_` keyword escape allowed (the guide only mentions `_`/`__` prefixes)?
-Should test function names follow camel case? Constants mirroring external symbols? See below for
-swift-casification.
+Warnings only, never renames: a rename can break the build. Open: whether
+`always-use-lower-camel-case` should accept `extension_`-style keyword escapes and acronym-first
+test names (`URLInputAndSearchRemainDistinct`); it reports 44 names in arx-browser.
 
 ### 4. Upstream rules the guide doesn't mention
 
@@ -425,6 +417,23 @@ Lint counts in arx-browser with each turned on:
 | ReplaceForEachWithForLoop | 50 | `for in` instead of `.forEach` |
 | UseEarlyExits | 11 | `guard` instead of `if … else { return }` (golden-path), rewrite needs the printer |
 | others | 0–9 each | |
+
+## Acronym case
+
+`acronym-case` warns when a declared name writes an acronym partly lowercase: `userId` → `userID`,
+`imageUrl` → `imageURL`, `JsonFeed` → `JSONFeed`. It reads names with swift-casification (a
+dependency of the fork), configured with the library's acronyms plus `HTTP`, `HTTPS` and `HTML`
+and without `VOID`.
+
+It only reports letters the library would raise inside an uppercase run. Uppercase runs the
+library would lower are acronyms or words it doesn't know (`importCSV`, `syncsWithICloud`,
+`NeedATab`), already in one case, and stay. It also accepts plural acronyms (`userIDs`), Apple's
+mixed-case names (`iOS`, `macOS`), leading `_`/`__`, a trailing `_` and raw identifiers, and it
+leaves a wrong first letter to `always-use-lower-camel-case`. A raise that would split a word
+(`HTTPSites` read as `HTTPS` + `ites`) is dropped.
+
+arx-browser has no findings. swift-casification isn't in the CMake build, so a CMake build of the
+fork needs it added there too.
 
 ## swift-casification for camel case
 
