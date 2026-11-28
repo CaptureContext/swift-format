@@ -226,6 +226,15 @@ final class ArgumentLayoutTests: CaptureContextRuleTestCase {
 			""")
 	}
 
+	/// From arx-browser: a call in a string interpolation is left alone.
+	func testCallsInStringInterpolationsStay() {
+		assertUnchanged(#"""
+			let script: String = """
+				const offset = \(max(0, offset), clamped: true, to: limit);
+				"""
+			"""#)
+	}
+
 	func testTheWrappedShapeIsAWarning() {
 		let source: String = """
 			someFunctionCall(

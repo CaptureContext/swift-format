@@ -83,6 +83,7 @@ private final class ArgumentLayoutPlanner: SyntaxVisitor {
 	private func plan(_ node: FunctionCallExprSyntax) -> ArgumentLayoutPlan {
 		guard
 			rule.shouldFormat(node),
+			!Self.isInsideStringInterpolation(node),
 			let list = ListShape(call: node),
 			!list.counted.isEmpty,
 			list.isInline
@@ -118,6 +119,16 @@ private final class ArgumentLayoutPlanner: SyntaxVisitor {
 
 		guard let end else { return .keep }
 		return fits(list, through: end) ? .keep : .expand
+	}
+
+	/// Calls in `\(…)` are part of a string's text as far as layout goes.
+	private static func isInsideStringInterpolation(_ node: some SyntaxProtocol) -> Bool {
+		var ancestor: Syntax? = node.parent
+		while let current = ancestor {
+			if current.is(ExpressionSegmentSyntax.self) { return true }
+			ancestor = current.parent
+		}
+		return false
 	}
 
 	/// Whether a call inside the node, already planned, breaks or hugs.
