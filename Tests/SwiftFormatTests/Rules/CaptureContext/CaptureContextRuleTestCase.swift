@@ -68,9 +68,15 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 		findings(in: source, enabling: [rule.ruleName]).compactMap(\.location?.line)
 	}
 
-	/// Every CaptureContext rule that reports in `source`, by name.
+	/// The rules the arx-browser StyleChecker had: every CaptureContext rule but the whitespace
+	/// rules that replace the pretty-printer's.
+	static var styleCheckerRuleNames: Set<String> {
+		captureContextRuleNames.subtracting([TrailingWhitespace.ruleName, FinalNewline.ruleName])
+	}
+
+	/// Every StyleChecker rule that reports in `source`, by name.
 	final func ruleIDs(in source: String) -> Set<String> {
-		Set(findings(in: source, enabling: Self.captureContextRuleNames).map(\.category.description))
+		Set(findings(in: source, enabling: Self.styleCheckerRuleNames).map(\.category.description))
 	}
 
 	/// `source` formatted the way `swift-format format` does with the fork's defaults and only

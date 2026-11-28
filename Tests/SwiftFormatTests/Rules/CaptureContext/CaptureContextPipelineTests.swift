@@ -8,7 +8,7 @@
 //===----------------------------------------------------------------------===//
 
 import Foundation
-@_spi(Rules) import SwiftFormat
+@_spi(Rules) @testable import SwiftFormat
 import XCTest
 
 final class CaptureContextPipelineTests: XCTestCase {
@@ -101,15 +101,34 @@ final class CaptureContextPipelineTests: XCTestCase {
 	}
 
 	func testCodeNoRuleOwnsComesOutByteIdentical() throws {
-		// Spaces, odd spacing, trailing whitespace, a missing final newline and a long line: the
-		// pretty-printer would rewrite all of them.
-		let source: String = "import  Foundation\n"
+		// Spaces, odd spacing, blank lines and a long line: the pretty-printer would rewrite all of
+		// them. (Trailing whitespace and the final newline belong to their own rules.)
+		let source: String = "import  Foundation\n\n\n\n"
 		+ "func   compute( a:Int ,b : Int)->Int{\n"
-		+ "    let sum = a+b   \n"
+		+ "    let sum = a+b\n"
 		+ "  return sum * 2 + someVeryLongFunctionName(withAnArgument: sum, andAnother: sum, andYetAnotherOne: sum, andOneMore: sum)\n"
-		+ "}"
+		+ "}\n"
 
 		XCTAssertEqual(try format(source), source)
+	}
+
+	func testRulePrioritiesOrderTheFormatRules() {
+		let rules: [FormatRuleEntry] = [
+			.init(name: "b", rewrite: { $1 }),
+			.init(name: "c", rewrite: { $1 }),
+			.init(name: "a", rewrite: { $1 }),
+			.init(name: "d", rewrite: { $1 }),
+		]
+
+		let names: [String] = FormatPipeline.ordered(rules, priorities: ["c": 1, "d": -1]).map(\.name)
+		XCTAssertEqual(names, ["c", "a", "b", "d"])
+		XCTAssertEqual(FormatPipeline.ordered(rules, priorities: [:]).map(\.name), ["a", "b", "c", "d"])
+	}
+
+	func testRulePrioritiesAreReadFromTheConfigurationFile() throws {
+		let configuration: Configuration = try .init(data: Data(#"{ "rulePriorities": { "trailing-operator": 10 } }"#.utf8))
+		XCTAssertEqual(configuration.rulePriorities, ["trailing-operator": 10])
+		XCTAssertEqual(Configuration().rulePriorities, [:])
 	}
 
 	func testCRLFLineEndingsArePreserved() throws {
@@ -117,6 +136,14 @@ final class CaptureContextPipelineTests: XCTestCase {
 		let expected: String = "internal func run() {\r\n\tguard isReady else { return }\r\n\tstart()\r\n}\r\n"
 
 		XCTAssertEqual(try format(source), expected)
+	}
+
+	/// CRLF files get the same layout as LF files: indentation, blank lines and the final newline.
+	func testCRLFFilesGetTheSameLayout() throws {
+		let source: String = "internal struct Feature {\r\n\t@Dependency(\\.uuid) private var uuid\r\n\tprivate let value: Int\r\n}"
+		let expected: String = "internal struct Feature {\r\n\t@Dependency(\\.uuid)\r\n\tprivate var uuid\r\n\r\n\tprivate let value: Int\r\n}\r\n"
+
+		XCTAssertEqual(Array(try format(source).utf8), Array(expected.utf8))
 	}
 
 	func testTheFirstRulesTogetherAreIdempotent() throws {

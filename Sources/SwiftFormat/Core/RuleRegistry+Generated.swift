@@ -66,6 +66,7 @@
     "dense-span": true,
     "documentation-parameters": true,
     "explicit-property-type": true,
+    "final-newline": true,
     "guard-condition-on-keyword-line": true,
     "guard-split-else-block": true,
     "guard-trivial-else-block": true,
@@ -84,5 +85,6 @@
     "ternary-indentation": true,
     "ternary-nesting": true,
     "trailing-operator": true,
+    "trailing-whitespace": true,
   ]
 }

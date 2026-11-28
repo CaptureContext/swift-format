@@ -27,6 +27,7 @@ Here's the list of available rules:
 - [DontRepeatTypeInStaticProperties](#DontRepeatTypeInStaticProperties)
 - [explicit-property-type](#explicit-property-type)
 - [FileScopedDeclarationPrivacy](#FileScopedDeclarationPrivacy)
+- [final-newline](#final-newline)
 - [FullyIndirectEnum](#FullyIndirectEnum)
 - [GroupNumericLiterals](#GroupNumericLiterals)
 - [guard-condition-on-keyword-line](#guard-condition-on-keyword-line)
@@ -70,6 +71,7 @@ Here's the list of available rules:
 - [ternary-indentation](#ternary-indentation)
 - [ternary-nesting](#ternary-nesting)
 - [trailing-operator](#trailing-operator)
+- [trailing-whitespace](#trailing-whitespace)
 - [TypeNamesShouldBeCapitalized](#TypeNamesShouldBeCapitalized)
 - [UseEarlyExits](#UseEarlyExits)
 - [UseExplicitNilCheckInConditions](#UseExplicitNilCheckInConditions)
@@ -340,6 +342,18 @@ Format: File-scoped declarations that have formal access opposite to the desired
         the formatter's configuration will have their access level changed.
 
 `FileScopedDeclarationPrivacy` rule can format your code automatically.
+
+### final-newline
+
+End the file with a single newline.
+
+Guide: tab-indentation (`.editorconfig`: `insert_final_newline = true`). The pretty-printer used
+to do this; with the printer bypassed, this rule does. Blank lines at the end of the file are
+removed too, as the printer did. An empty file stays empty.
+
+Format: Ends the file with one line break, of the kind the file already uses.
+
+`final-newline` rule can format your code automatically.
 
 ### FullyIndirectEnum
 
@@ -996,6 +1010,20 @@ ternary's `?` and `:` go to the indentation of the line the ternary starts on, a
 `ternary-indentation` asks. An operator next to a comment is reported but not moved.
 
 `trailing-operator` rule can format your code automatically.
+
+### trailing-whitespace
+
+Remove spaces and tabs at the end of a line.
+
+Guide: tab-indentation (`.editorconfig`: `trim_trailing_whitespace = true`). The pretty-printer
+used to report and remove this; with the printer bypassed, this rule does.
+
+Whitespace inside multiline string literals is part of the string and inside block comments is
+part of the comment; both are left alone. A line comment's trailing whitespace is trimmed.
+
+Format: Removes the whitespace.
+
+`trailing-whitespace` rule can format your code automatically.
 
 ### TypeNamesShouldBeCapitalized
 

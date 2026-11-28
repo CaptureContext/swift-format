@@ -523,6 +523,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(DenseSpan.visit, for: node)
     visitIfEnabled(DocumentationParameters.visit, for: node)
     visitIfEnabled(FileScopedDeclarationPrivacy.visit, for: node)
+    visitIfEnabled(FinalNewline.visit, for: node)
     visitIfEnabled(GuardConditionOnKeywordLine.visit, for: node)
     visitIfEnabled(GuardTrivialElseBlock.visit, for: node)
     visitIfEnabled(NeverForceUnwrap.visit, for: node)
@@ -533,6 +534,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(TabIndentation.visit, for: node)
     visitIfEnabled(TernaryIndentation.visit, for: node)
     visitIfEnabled(TrailingOperator.visit, for: node)
+    visitIfEnabled(TrailingWhitespace.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: SourceFileSyntax) {
@@ -544,6 +546,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: DenseSpan.self, for: node)
     onVisitPost(rule: DocumentationParameters.self, for: node)
     onVisitPost(rule: FileScopedDeclarationPrivacy.self, for: node)
+    onVisitPost(rule: FinalNewline.self, for: node)
     onVisitPost(rule: GuardConditionOnKeywordLine.self, for: node)
     onVisitPost(rule: GuardTrivialElseBlock.self, for: node)
     onVisitPost(rule: NeverForceUnwrap.self, for: node)
@@ -554,6 +557,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: TabIndentation.self, for: node)
     onVisitPost(rule: TernaryIndentation.self, for: node)
     onVisitPost(rule: TrailingOperator.self, for: node)
+    onVisitPost(rule: TrailingWhitespace.self, for: node)
   }
 
   override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
@@ -711,42 +715,54 @@ class LintPipeline: SyntaxVisitor {
 
 extension FormatPipeline {
 
+  /// Every format rule with the name it is configured by. `rewrite(_:)` runs them in the order
+  /// `ordered(_:priorities:)` gives: higher priority first, then by name.
+  static func formatRules() -> [FormatRuleEntry] {
+    return [
+      FormatRuleEntry(name: "AlwaysUseLiteralForEmptyCollectionInit", rewrite: { AlwaysUseLiteralForEmptyCollectionInit(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "DoNotUseSemicolons", rewrite: { DoNotUseSemicolons(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "FileScopedDeclarationPrivacy", rewrite: { FileScopedDeclarationPrivacy(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "FullyIndirectEnum", rewrite: { FullyIndirectEnum(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "GroupNumericLiterals", rewrite: { GroupNumericLiterals(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "NoAccessLevelOnExtensionDeclaration", rewrite: { NoAccessLevelOnExtensionDeclaration(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "NoAssignmentInExpressions", rewrite: { NoAssignmentInExpressions(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "NoCasesWithOnlyFallthrough", rewrite: { NoCasesWithOnlyFallthrough(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "NoEmptyLinesOpeningClosingBraces", rewrite: { NoEmptyLinesOpeningClosingBraces(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "NoEmptyTrailingClosureParentheses", rewrite: { NoEmptyTrailingClosureParentheses(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "NoLabelsInCasePatterns", rewrite: { NoLabelsInCasePatterns(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "NoParensAroundConditions", rewrite: { NoParensAroundConditions(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "NoVoidReturnOnFunctionSignature", rewrite: { NoVoidReturnOnFunctionSignature(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "OmitExplicitReturns", rewrite: { OmitExplicitReturns(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "OneCasePerLine", rewrite: { OneCasePerLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "OneVariableDeclarationPerLine", rewrite: { OneVariableDeclarationPerLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "OrderedImports", rewrite: { OrderedImports(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "ReturnVoidInsteadOfEmptyTuple", rewrite: { ReturnVoidInsteadOfEmptyTuple(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "UseEarlyExits", rewrite: { UseEarlyExits(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "UseExplicitNilCheckInConditions", rewrite: { UseExplicitNilCheckInConditions(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "UseLetInEveryBoundCaseVariable", rewrite: { UseLetInEveryBoundCaseVariable(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "UseShorthandTypeNames", rewrite: { UseShorthandTypeNames(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "UseSingleLinePropertyGetter", rewrite: { UseSingleLinePropertyGetter(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "UseTripleSlashForDocumentationComments", rewrite: { UseTripleSlashForDocumentationComments(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "UseWhereClausesInForLoops", rewrite: { UseWhereClausesInForLoops(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "attribute-own-line", rewrite: { AttributeOwnLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "attributed-declaration-spacing", rewrite: { AttributedDeclarationSpacing(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "final-newline", rewrite: { FinalNewline(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "guard-condition-on-keyword-line", rewrite: { GuardConditionOnKeywordLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "guard-trivial-else-block", rewrite: { GuardTrivialElseBlock(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "pattern-let", rewrite: { PatternLet(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "swiftui-state-qualified", rewrite: { SwiftUIStateQualified(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "switch-case-separation", rewrite: { SwitchCaseSeparation(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "ternary-indentation", rewrite: { TernaryIndentation(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "trailing-operator", rewrite: { TrailingOperator(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "trailing-whitespace", rewrite: { TrailingWhitespace(context: $0).rewrite($1) }),
+    ]
+  }
+
   func rewrite(_ node: Syntax) -> Syntax {
     var node = node
-    node = AlwaysUseLiteralForEmptyCollectionInit(context: context).rewrite(node)
-    node = AttributeOwnLine(context: context).rewrite(node)
-    node = AttributedDeclarationSpacing(context: context).rewrite(node)
-    node = DoNotUseSemicolons(context: context).rewrite(node)
-    node = FileScopedDeclarationPrivacy(context: context).rewrite(node)
-    node = FullyIndirectEnum(context: context).rewrite(node)
-    node = GroupNumericLiterals(context: context).rewrite(node)
-    node = GuardConditionOnKeywordLine(context: context).rewrite(node)
-    node = GuardTrivialElseBlock(context: context).rewrite(node)
-    node = NoAccessLevelOnExtensionDeclaration(context: context).rewrite(node)
-    node = NoAssignmentInExpressions(context: context).rewrite(node)
-    node = NoCasesWithOnlyFallthrough(context: context).rewrite(node)
-    node = NoEmptyLinesOpeningClosingBraces(context: context).rewrite(node)
-    node = NoEmptyTrailingClosureParentheses(context: context).rewrite(node)
-    node = NoLabelsInCasePatterns(context: context).rewrite(node)
-    node = NoParensAroundConditions(context: context).rewrite(node)
-    node = NoVoidReturnOnFunctionSignature(context: context).rewrite(node)
-    node = OmitExplicitReturns(context: context).rewrite(node)
-    node = OneCasePerLine(context: context).rewrite(node)
-    node = OneVariableDeclarationPerLine(context: context).rewrite(node)
-    node = OrderedImports(context: context).rewrite(node)
-    node = PatternLet(context: context).rewrite(node)
-    node = ReturnVoidInsteadOfEmptyTuple(context: context).rewrite(node)
-    node = SwiftUIStateQualified(context: context).rewrite(node)
-    node = SwitchCaseSeparation(context: context).rewrite(node)
-    node = TernaryIndentation(context: context).rewrite(node)
-    node = TrailingOperator(context: context).rewrite(node)
-    node = UseEarlyExits(context: context).rewrite(node)
-    node = UseExplicitNilCheckInConditions(context: context).rewrite(node)
-    node = UseLetInEveryBoundCaseVariable(context: context).rewrite(node)
-    node = UseShorthandTypeNames(context: context).rewrite(node)
-    node = UseSingleLinePropertyGetter(context: context).rewrite(node)
-    node = UseTripleSlashForDocumentationComments(context: context).rewrite(node)
-    node = UseWhereClausesInForLoops(context: context).rewrite(node)
+    for rule in Self.ordered(Self.formatRules(), priorities: context.configuration.rulePriorities) {
+      node = rule.rewrite(context, node)
+    }
     return node
   }
 }
