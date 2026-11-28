@@ -93,19 +93,19 @@ Recorded in code in `Sources/SwiftFormat/API/Configuration+CaptureContext.swift`
 
 | Upstream rule | Fork | Reason |
 | --- | --- | --- |
-| AlwaysUseLowerCamelCase | on | naming |
-| TypeNamesShouldBeCapitalized | on | naming |
+| AlwaysUseLowerCamelCase | on | naming; warns only, since a rename can break the build |
+| TypeNamesShouldBeCapitalized | on | naming; warns only |
 | UseShorthandTypeNames | on | type-sugar; patched for extension-generic-constraints |
 | UseSingleLinePropertyGetter | on | read-only-properties |
 | NoBlockComments | on | comments |
 | UseTripleSlashForDocumentationComments | on | comments |
+| OrderedImports | on | your choice: sorted imports, `@testable` ones grouped after the rest; 289 arx-browser files |
 | UseLetInEveryBoundCaseVariable | off | contradicts pattern-let |
 | NoEmptyLinesOpeningClosingBraces | off | contradicts if-chain-separation (blank line before `} else`) |
 | NoEmptyTrailingClosureParentheses | off | contradicts the `CocoaView() { $0` configuration shape |
 | UseSynthesizedInitializer | off | contradicts struct-initializers |
 | NoLeadingUnderscores | off | contradicts spi-internals |
 | ValidateDocumentationComments | off | contradicts documentation-parameters (asks for `- Parameter` with one parameter) |
-| OrderedImports | off | conflicts with attribute-own-line's example, which interleaves `@testable import` with the other imports |
 | UseEarlyExits | off | matches golden-path, but its rewrite relies on the printer |
 | AlwaysUseLiteralForEmptyCollectionInit | off | adds types to locals the guide lets infer |
 | AmbiguousTrailingClosureOverload, AvoidRetroactiveConformances, DoNotUseSemicolons, DontRepeatTypeInStaticProperties, FileScopedDeclarationPrivacy, FullyIndirectEnum, GroupNumericLiterals, IdentifiersMustBeASCII, NoAccessLevelOnExtensionDeclaration, NoAssignmentInExpressions, NoCasesWithOnlyFallthrough, NoLabelsInCasePatterns, NoParensAroundConditions, NoPlaygroundLiterals, NoVoidReturnOnFunctionSignature, OneCasePerLine, OneVariableDeclarationPerLine, OnlyOneTrailingClosureArgument, ReplaceForEachWithForLoop, ReturnVoidInsteadOfEmptyTuple, UseExplicitNilCheckInConditions | off | not in the guide (on upstream) |

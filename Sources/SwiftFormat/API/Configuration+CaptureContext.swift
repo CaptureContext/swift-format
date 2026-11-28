@@ -19,12 +19,13 @@ extension Configuration {
 	///   turn on), or its rewrite relies on the pretty-printer to lay out what it produces.
 	public static let captureContextUpstreamRuleDecisions: [String: (enabled: Bool, reason: String)] = [
 		// Kept: the rule states what the guide states.
-		"AlwaysUseLowerCamelCase": (true, "naming: camelCase for everything but types"),
-		"TypeNamesShouldBeCapitalized": (true, "naming: PascalCase types"),
+		"AlwaysUseLowerCamelCase": (true, "naming: camelCase for everything but types; lint only, a rename may break the build"),
+		"TypeNamesShouldBeCapitalized": (true, "naming: PascalCase types; lint only, a rename may break the build"),
 		"UseShorthandTypeNames": (true, "type-sugar: Value?, [Value], [Key: Value]; patched to leave extended types alone (extension-generic-constraints)"),
 		"UseSingleLinePropertyGetter": (true, "read-only-properties: omit `get`"),
 		"NoBlockComments": (true, "comments: use // and ///, never /* */"),
 		"UseTripleSlashForDocumentationComments": (true, "comments: use ///, never /** */"),
+		"OrderedImports": (true, "chosen by the user: sorted imports, `@testable` ones in a group of their own"),
 
 		// Dropped: the rule contradicts the guide.
 		"UseLetInEveryBoundCaseVariable": (false, "contradicts pattern-let: `case let .x(value)`"),
@@ -53,7 +54,7 @@ extension Configuration {
 		"OneCasePerLine": (false, "not in the guide"),
 		"OneVariableDeclarationPerLine": (false, "not in the guide"),
 		"OnlyOneTrailingClosureArgument": (false, "not in the guide"),
-		"OrderedImports": (false, "conflicts with attribute-own-line's example, which interleaves `@testable import` with the others"),
+
 		"ReplaceForEachWithForLoop": (false, "not in the guide"),
 		"ReturnVoidInsteadOfEmptyTuple": (false, "not in the guide"),
 		"UseExplicitNilCheckInConditions": (false, "not in the guide"),

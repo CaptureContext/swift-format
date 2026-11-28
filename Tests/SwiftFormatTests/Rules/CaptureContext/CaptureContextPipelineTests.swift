@@ -34,6 +34,7 @@ final class CaptureContextPipelineTests: XCTestCase {
 		XCTAssertEqual(rules["no-empty-trailing-closure-parentheses"], false)
 		XCTAssertEqual(rules["use-shorthand-type-names"], true)
 		XCTAssertEqual(rules["pattern-let"], true)
+		XCTAssertEqual(rules["ordered-imports"], true)
 		XCTAssertEqual(rules["action-domains"], false)
 	}
 
@@ -112,8 +113,8 @@ final class CaptureContextPipelineTests: XCTestCase {
 
 	func testCodeNoRuleOwnsComesOutByteIdentical() throws {
 		// Spaces, odd spacing, blank lines and a long line: the pretty-printer would rewrite all of
-		// them. (Trailing whitespace and the final newline belong to their own rules.)
-		let source: String = "import  Foundation\n\n\n\n"
+		// them. (Trailing whitespace, the final newline and imports belong to their own rules.)
+		let source: String = "let  answer: Int = 42\n\n\n\n"
 		+ "func   compute( _ a:Int ,_ b : Int)->Int{\n"
 		+ "    let sum = a+b\n"
 		+ "  let message: String = \"a line far longer than any limit the pretty-printer would have wrapped at, kept\"\n"
