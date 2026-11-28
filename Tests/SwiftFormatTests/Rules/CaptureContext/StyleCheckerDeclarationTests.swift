@@ -121,6 +121,7 @@ final class StyleCheckerDeclarationTests: CaptureContextRuleTestCase {
 			}
 			"""
 
-		XCTAssertEqual(lines(ExplicitPropertyType.self, in: source), [2, 3, 6])
+		// A local set from a literal needs its type too (ruled 2026-11-28).
+		XCTAssertEqual(lines(ExplicitPropertyType.self, in: source), [2, 3, 6, 9])
 	}
 }
