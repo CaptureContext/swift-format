@@ -1,0 +1,120 @@
+//===----------------------------------------------------------------------===//
+//
+// CaptureContext fork of swift-format.
+//
+// Test support for the CaptureContext rules: the StyleChecker tests' `lines(_:in:)` and
+// `ruleIDs(in:)` on top of `SwiftLinter`, and a format assertion that also checks idempotence.
+//
+//===----------------------------------------------------------------------===//
+
+import Foundation
+@_spi(Rules) @_spi(Testing) import SwiftFormat
+import SwiftOperators
+import SwiftParser
+import SwiftSyntax
+import XCTest
+@_spi(Testing) import _SwiftFormatTestSupport
+
+class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
+	/// Every CaptureContext rule, architecture rules included: the set the StyleChecker ran.
+	static var captureContextRuleNames: Set<String> {
+		Set(Configuration.defaultRuleEnablements.keys.filter { $0.contains("-") })
+	}
+
+	/// The fork's defaults with only `rules` enabled.
+	static func configuration(enabling rules: Set<String>) -> Configuration {
+		var configuration: Configuration = .init()
+		configuration.rules = configuration.rules.mapValues { _ in false }
+		for rule in rules { configuration.rules[rule] = true }
+		return configuration
+	}
+
+	/// The findings of `rules` in `source`, linted the way `swift-format lint` does with the fork's
+	/// defaults.
+	final func findings(
+		in source: String,
+		enabling rules: Set<String>
+	) -> [Finding] {
+		let tree: SourceFileSyntax = Parser.parse(source: source)
+		let folded: SourceFileSyntax = OperatorTable.standardOperators
+			.foldAll(tree) { _ in }
+			.as(SourceFileSyntax.self)!
+
+		var findings: [Finding] = []
+		let linter: SwiftLinter = .init(
+			configuration: Self.configuration(enabling: rules),
+			findingConsumer: { findings.append($0) }
+		)
+
+		try! linter.lint(
+			syntax: folded,
+			source: source,
+			operatorTable: .standardOperators,
+			assumingFileURL: URL(fileURLWithPath: "Example.swift")
+		)
+
+		return findings.sorted { lhs, rhs in
+			let left: (Int, Int) = (lhs.location?.line ?? 0, lhs.location?.column ?? 0)
+			let right: (Int, Int) = (rhs.location?.line ?? 0, rhs.location?.column ?? 0)
+			return left < right
+		}
+	}
+
+	/// The lines where `rule` reports in `source`.
+	final func lines(
+		_ rule: any Rule.Type,
+		in source: String
+	) -> [Int] {
+		findings(in: source, enabling: [rule.ruleName]).compactMap(\.location?.line)
+	}
+
+	/// Every CaptureContext rule that reports in `source`, by name.
+	final func ruleIDs(in source: String) -> Set<String> {
+		Set(findings(in: source, enabling: Self.captureContextRuleNames).map(\.category.description))
+	}
+
+	/// Asserts that `rule` formats `input` as `expected` with the fork's indentation, reporting
+	/// `findings`, and that formatting `expected` again changes nothing and reports nothing.
+	final func assertStyleFormatting(
+		_ rule: SyntaxFormatRule.Type,
+		input: String,
+		expected: String,
+		findings: [FindingSpec],
+		file: StaticString = #filePath,
+		line: UInt = #line
+	) {
+		var configuration: Configuration = .forTesting(enabledRule: rule.ruleName)
+		configuration.indentation = .tabs(1)
+		configuration.tabWidth = 2
+
+		assertFormatting(
+			rule,
+			input: input,
+			expected: expected,
+			findings: findings,
+			configuration: configuration,
+			file: file,
+			line: line
+		)
+
+		assertFormatting(
+			rule,
+			input: expected,
+			expected: expected,
+			findings: [],
+			configuration: configuration,
+			file: file,
+			line: line
+		)
+	}
+
+	/// Asserts that `rule` leaves already-correct `source` unchanged and reports nothing.
+	final func assertStyleUnchanged(
+		_ rule: SyntaxFormatRule.Type,
+		_ source: String,
+		file: StaticString = #filePath,
+		line: UInt = #line
+	) {
+		assertStyleFormatting(rule, input: source, expected: source, findings: [], file: file, line: line)
+	}
+}
