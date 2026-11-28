@@ -55,7 +55,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | if-chain-separation | lint | `if-chain-separation` |
 | if-expression-assignment | lint | `if-expression-assignment` |
 | if-multiline-conditions | lint | `if-multiline-conditions` |
-| naming | lint, partly | `acronym-case`, `always-use-lower-camel-case`, `type-names-should-be-capitalized`; warnings only |
+| naming | lint, partly | `acronym-case`, `prefer-lower-camel-case`, `type-names-should-be-capitalized`; warnings only, at declarations only |
 | tab-indentation | format, partly | `tab-indentation` (converts when a file's level width is clear), `trailing-whitespace`, `final-newline` |
 | ternary-nesting | lint | `ternary-nesting` |
 | closure-attribute-order | not started | |
@@ -93,7 +93,7 @@ Recorded in code in `Sources/SwiftFormat/API/Configuration+CaptureContext.swift`
 
 | Upstream rule | Fork | Reason |
 | --- | --- | --- |
-| AlwaysUseLowerCamelCase | on | naming; warns only, since a rename can break the build |
+| AlwaysUseLowerCamelCase | on | naming, as `prefer-lower-camel-case` (the old names still work); warns only, since a rename can break the build |
 | TypeNamesShouldBeCapitalized | on | naming; warns only |
 | UseShorthandTypeNames | on | type-sugar; patched for extension-generic-constraints |
 | UseSingleLinePropertyGetter | on | read-only-properties |
@@ -154,56 +154,84 @@ Recorded in code in `Sources/SwiftFormat/API/Configuration+CaptureContext.swift`
 
 ## Guard layout
 
-Decided 2026-11-28. Two measurements settle the guard pages (guard-trivial-else-block,
-guard-two-line, guard-complex-else-block, guard-split-else-block); `GuardShape` holds them.
+Decided 2026-11-28, revised with the user the same day. The formatter rewrites a guard only when
+its shape is wrong; where more than one shape is acceptable it keeps the one the author wrote.
+Which of two valid shapes reads better depends on the code around the guard (neighbouring guards
+of the same kind, their lengths, logical groups), which syntax can't tell, so it isn't inferred.
 
-- **One line**: `guard … else { … }` stays on one line when it fits in 80 characters, counted from
-  `guard`, without indentation, so a guard has the same shape at any depth. Past that, `else { … }`
-  goes on the next line.
-- **The `else` line**: a single statement stays on one line when it is at most the condition's
-  length plus 16. The condition is the conditions as written on the `guard` line, or the longest
-  condition when they are below `guard`. Longer statements, several statements and comments get a
-  block.
-- The +16 measure only chooses between the two-line and the block shape. A guard written on one
-  line stays on it while it fits (`guard let value else { throw ProcessError.nilValue }`); only a
-  one-liner past the limit is measured.
+Two measurements, both existing; `GuardShape` holds them:
+
+- **Fits (L)**: the guard as one line, `guard … else { … }` counted from `guard` without
+  indentation, is within the preferred line limit (80 by default).
+- **Short (S)**: the single `else` statement is at most the condition's length plus 16. The
+  condition is the conditions as written on the `guard` line, or the longest condition line
+  when they are below `guard`.
+
+| # | Written as | L | S | Result | Rewritten | Warned | Rule |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | one line, one statement | yes | any | kept | no | no | — |
+| 2 | one line, one statement | no | yes | two lines: `else { … }` below | yes | yes | guard-two-line |
+| 3 | one line, one statement | no | no | block | yes | yes | guard-complex-else-block |
+| 4 | one line, several statements or a trailing comment | any | — | block, comment inside | yes | yes | guard-complex-else-block |
+| 5 | block, one statement | yes | yes | **author's choice**: kept | no | no | — |
+| 6 | block, one statement | no | yes | two lines: `else { … }` below | yes | yes | guard-trivial-else-block |
+| 7 | block, a long statement, several, or a comment | any | — | kept | no | no | — |
+| 8 | two lines, `guard …` / `else { … }` | any | yes | kept | no | no | — |
+| 9 | two lines | any | no | block, `else {` up to the condition | yes | yes | guard-complex-else-block |
+| 10 | `else {` alone under the condition | any | yes | two lines | yes | yes | guard-split-else-block |
+| 11 | `else {` alone under the condition | any | no | `condition else {` block | yes | yes | guard-split-else-block |
+| 12 | conditions below `guard`, block with one statement | — | yes | `else { … }` | yes | yes | guard-trivial-else-block |
+| 13 | first condition on the `guard` line, others below | — | — | every condition below `guard` | yes | yes | guard-condition-on-keyword-line |
 
 ```swift
-// condition 7, statement 22 (+15): one else line
-guard example
-else { return elseStatement() }
+// 1 and 5: both kept, the guard fits
+guard first > 0 else { return 0 }
 
-// condition 7, statement 32 (+25): a block
-guard example else {
-	return someLongerElseStatement()
+guard first > 0 else {
+	return 0
+}
+
+guard let value else { throw ProcessError.nilValue }
+
+// 2: past the line, a short exit goes below
+guard let a = candidates.first(where: condition) else { throw LocalError.noMatchingCandidatesFound }
+// →
+guard let a = candidates.first(where: condition)
+else { throw LocalError.noMatchingCandidatesFound }
+
+// 6: a block whose one-line form would be past the line
+guard let first = candidates.first(where: { $0.isEligibleForTheCurrentSelection }) else {
+	return nil
+}
+// →
+guard let first = candidates.first(where: { $0.isEligibleForTheCurrentSelection })
+else { return nil }
+
+// 9: a short condition under a much longer exit
+guard let self
+else { throw LocalError.somethingUnexpectedHappened }
+// →
+guard let self else {
+	throw LocalError.somethingUnexpectedHappened
 }
 ```
 
-| Shape | Rule | Fix |
-| --- | --- | --- |
-| block with one short statement | guard-trivial-else-block | join: `else { statement }`, on the next line if the guard would pass 80 |
-| `else {` alone under a condition on the `guard` line | guard-split-else-block | join if short, otherwise `condition else {` / `) else {` |
-| one-liner over 80 | guard-two-line | `else { … }` to the next line |
-| `else { … }` with a long statement (unless the guard is one line that fits), several statements or a trailing comment | guard-complex-else-block | block, `else {` up to the condition; the comment moves into the block |
+Rows 1 and 5 cover any single short exit, not only the guide's `return`, `return nil`,
+`return .none`, `break` and `continue`. Rows 6, 9, 12 and the split rows follow the guide's
+pages as they stand; they are the ones to look at if the author's-choice principle should reach
+further. No threshold beyond L and S is used; none is proposed.
 
-A two-line guard that would fit on one line stays two lines: the guide allows both. The guide's
-"long condition with the exit squeezed on" example was 78 characters, inside the limit; it now
-reads `HapticPatternLibrary.loadShieldTransientFeedbackPattern()` (93), long by its name: a
-long argument, labeled or not, may move to its own line instead. A condition whose call has
-several labeled arguments expands the call, and the guard then takes `guard` alone with the
-condition below it and `else` on its own line; that is the shape to automate once the
-labeled-argument rule exists. Each rule produces the shape the others would ask for, so the result doesn't depend on
-their order (tested both ways).
+Guide pages that need softer wording for rows 1 and 5: `guard-trivial-else-block` (calls the
+block form wrong for a trivial exit) and `guard-complex-else-block` (calls a one-line guard with a
+long exit wrong even where it fits the line).
 
-In arx-browser the guard rules report 1,597 guards in 535 files:
+`guard-trivial-else-block` now names the statement it moves: "Put the short exit on the `else`
+line, below the condition: `else { return nil }`. The guard is too long for one line."
 
-| Rule | Findings | Near the threshold |
-| --- | --- | --- |
-| guard-complex-else-block | 791 | 301 are 17–24 characters longer than the condition |
-| guard-two-line | 718 | 448 are 81–90 characters |
-| guard-trivial-else-block | 79 | |
-| guard-condition-on-keyword-line | 6 | |
-| guard-split-else-block | 3 | |
+In arx-browser the guard rules now report 1,355 guards (1,597 before this revision):
+guard-two-line 718, guard-complex-else-block 560, guard-trivial-else-block 74,
+guard-split-else-block 3. Formatting with every default changes 1,913 files; a second pass
+changes none. `prefer-lower-camel-case` reports 44 names, `acronym-case` none.
 
 ## Argument layout
 
@@ -407,9 +435,10 @@ types and read-only properties are not.
 
 ### 3. Camel case
 
-Warnings only, never renames: a rename can break the build. Open: whether
-`always-use-lower-camel-case` should accept `extension_`-style keyword escapes and acronym-first
-test names (`URLInputAndSearchRemainDistinct`); it reports 44 names in arx-browser.
+Warnings only, never renames: a rename can break the build. Decided: `prefer-lower-camel-case`
+warns on `is_iOS` and on a `__` prefix (`__send`); the author silences it (see Naming). Open:
+`extension_`-style keyword escapes and acronym-first test names
+(`URLInputAndSearchRemainDistinct`); it reported 44 names in arx-browser.
 
 ### 4. Upstream rules the guide doesn't mention
 
@@ -428,22 +457,86 @@ Lint counts in arx-browser with each turned on:
 | UseEarlyExits | 11 | `guard` instead of `if … else { return }` (golden-path), rewrite needs the printer |
 | others | 0–9 each | |
 
-## Acronym case
+## Naming
+
+The naming rules (`prefer-lower-camel-case`, `acronym-case`, `type-names-should-be-capitalized`)
+warn and never rename: a rename can break the build. They report where a name is declared, never
+where it is used: a call to, a member of, or an `override` of an API the author may not control
+gets no warning, and neither does a shorthand unwrap (`if let user_name {`).
+
+```swift
+let user_name: String = ""   // ⚠️ prefer-lower-camel-case
+func fetch_user() {}         // ⚠️ prefer-lower-camel-case
+print(user_name)             // no warning
+Vendor.make_session()        // no warning
+override func loadUrl() {}   // no warning
+```
+
+`prefer-lower-camel-case` was `always-use-lower-camel-case` (upstream `AlwaysUseLowerCamelCase`);
+both old names still work in configurations and comments.
+
+### Brands
+
+naming.md accepts two spellings for a lowercase brand after the first word:
+
+| Name | Result |
+| --- | --- |
+| `isIOS`, `minimumIOSVersion`, `iosVersion` | no warning |
+| `is_iOS`, `minimum_iOSVersion` | `prefer-lower-camel-case` warns; silence it for the file |
+| `isIos`, `minimumIosVersion` | `acronym-case`: rename to `isIOS`, `minimumIOSVersion` |
+
+A brand is accepted as written (`iOS`, `macOS`), with its first letter raised (`MacOS`, `ICloud`),
+in capitals (`IOS`), or lowercase at the start of a camel-case name (`iosVersion`). Any other mix
+is reported, with the first letter raised as the suggestion.
+
+### Acronyms
 
 `acronym-case` warns when a declared name writes an acronym partly lowercase: `userId` → `userID`,
-`imageUrl` → `imageURL`, `JsonFeed` → `JSONFeed`. It reads names with swift-casification (a
-dependency of the fork), configured with the library's acronyms plus `HTTP`, `HTTPS` and `HTML`
-and without `VOID`.
+`imageUrl` → `imageURL`, `JsonFeed` → `JSONFeed`. It reads names with swift-casification. It only
+reports letters the library would raise inside an uppercase run; uppercase runs it would lower are
+acronyms or words it doesn't know (`importCSV`, `NeedATab`), already in one case. It also accepts
+plural acronyms (`userIDs`), leading `_`/`__`, a trailing `_` and raw identifiers, and leaves a
+wrong first letter to `prefer-lower-camel-case`. A raise that would split a word (`HTTPSites` read
+as `HTTPS` + `ites`) is dropped. arx-browser had no findings.
 
-It only reports letters the library would raise inside an uppercase run. Uppercase runs the
-library would lower are acronyms or words it doesn't know (`importCSV`, `syncsWithICloud`,
-`NeedATab`), already in one case, and stay. It also accepts plural acronyms (`userIDs`), Apple's
-mixed-case names (`iOS`, `macOS`), leading `_`/`__`, a trailing `_` and raw identifiers, and it
-leaves a wrong first letter to `always-use-lower-camel-case`. A raise that would split a word
-(`HTTPSites` read as `HTTPS` + `ites`) is dropped.
+### Configuring the lists
 
-arx-browser has no findings. swift-casification isn't in the CMake build, so a CMake build of the
-fork needs it added there too.
+```json
+{
+  "naming": {
+    "acronyms": ["HTML", "HTTP", "HTTPS", "ID", "IDFA", "JSON", "NPM", "NS", "SF", "SK", "SPM", "UI",
+                 "ULID", "URI", "URL", "USID", "UUID", "UX", "XML", "YAML", "CSV"],
+    "brands": ["iOS", "iPadOS", "macOS", "tvOS", "watchOS", "visionOS", "iCloud"]
+  }
+}
+```
+
+Each list replaces the default (shown by `swift-format dump-configuration`), so a project can add
+or remove entries. Acronyms are written in capitals; `URL` also matches `url` and `Url`. The
+default acronyms are swift-casification 0.7.0's without `VOID`, plus `HTTP`, `HTTPS` and `HTML`.
+A mixed-case entry in `acronyms` (`iCloud`, `ICloud`) is read as a brand, since swift-casification
+would write an acronym `ICLOUD`. The lists are read on every run; nothing is set globally.
+
+| Name | Default lists | With `CSV` and `iCloud` added |
+| --- | --- | --- |
+| `exportCsvFile` | no warning | `exportCSVFile` |
+| `syncsWithIcloud` | no warning | `syncsWithICloud` |
+| `syncsWithICloud` | no warning | no warning |
+
+### Silencing
+
+```swift
+// format:disable:next prefer-lower-camel-case
+private func __send() {}
+
+// swift-format-ignore: prefer-lower-camel-case
+private func __receive() {}
+```
+
+For the whole file, at its top: `// swift-format-ignore-file: prefer-lower-camel-case`, or
+`// format:disable prefer-lower-camel-case` from that line on.
+
+swift-casification isn't in the CMake build, so a CMake build of the fork needs it added there too.
 
 ## swift-casification for camel case
 
