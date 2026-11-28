@@ -26,6 +26,12 @@ import SwiftSyntax
 ///       raised.
 @_spi(Rules)
 public final class AlwaysUseLowerCamelCase: SyntaxLintRule {
+  /// CaptureContext fork: a preference, reported as a warning and never fixed (a rename can break
+  /// the build). Silence it per site with `// format:disable:next prefer-lower-camel-case` or
+  /// `// swift-format-ignore: prefer-lower-camel-case`, per file with
+  /// `// swift-format-ignore-file: prefer-lower-camel-case` or `// format:disable prefer-lower-camel-case`.
+  public override class var ruleName: String { "prefer-lower-camel-case" }
+
   /// Stores function decls that are test cases.
   private var testCaseFuncs = Set<FunctionDeclSyntax>()
 
@@ -69,7 +75,8 @@ public final class AlwaysUseLowerCamelCase: SyntaxLintRule {
   }
 
   public override func visit(_ node: OptionalBindingConditionSyntax) -> SyntaxVisitorContinueKind {
-    guard let pattern = node.pattern.as(IdentifierPatternSyntax.self) else {
+    // CaptureContext fork: `if let name {` unwraps a name declared elsewhere; it isn't a new one.
+    guard node.initializer != nil, let pattern = node.pattern.as(IdentifierPatternSyntax.self) else {
       return .visitChildren
     }
     diagnoseLowerCamelCaseViolations(

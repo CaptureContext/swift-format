@@ -118,3 +118,51 @@ public struct PreferredLineLimit: Codable, Equatable, Sendable {
 		case global
 	}
 }
+
+/// The acronyms and brands names are read with (`acronym-case`), through swift-casification.
+///
+/// ```json
+/// { "naming": { "acronyms": ["ID", "URL", "…"], "brands": ["iOS", "macOS", "iCloud"] } }
+/// ```
+///
+/// Each list replaces the default when given, so a project can add to it or remove from it.
+public struct NamingConfiguration: Codable, Equatable, Sendable {
+	/// Acronyms, written in capitals: `URL` also stands for `url` and `Url`. A name keeps every letter
+	/// of one in the same case. An entry that isn't all capitals (`iCloud`) is read as a brand.
+	public var acronyms: [String]
+
+	/// Names whose case is mixed by design, as written: `iOS`, `macOS`, `iCloud`. Inside a name, a
+	/// brand is accepted as written, with its first letter raised (`MacOS`, `ICloud`) or in
+	/// capitals (`IOS`), and all lowercase at the start of a camel-case name (`iosVersion`). Any
+	/// other mix (`isIos`, `syncsWithIcloud`) is reported.
+	public var brands: [String]
+
+	/// The acronyms of swift-casification 0.7.0 without `VOID` (a Swift type name, not the C
+	/// macro), plus `HTTP`, `HTTPS` and `HTML`.
+	public static let defaultAcronyms: [String] = [
+		"HTML", "HTTP", "HTTPS", "ID", "IDFA", "JSON", "NPM", "NS", "SF", "SK", "SPM", "UI", "ULID", "URI",
+		"URL", "USID", "UUID", "UX", "XML", "YAML",
+	]
+
+	/// Apple's platform names.
+	public static let defaultBrands: [String] = ["iOS", "iPadOS", "macOS", "tvOS", "watchOS", "visionOS"]
+
+	public init(
+		acronyms: [String] = Self.defaultAcronyms,
+		brands: [String] = Self.defaultBrands
+	) {
+		self.acronyms = acronyms
+		self.brands = brands
+	}
+
+	public init(from decoder: Decoder) throws {
+		let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+		self.acronyms = try container.decodeIfPresent([String].self, forKey: .acronyms) ?? Self.defaultAcronyms
+		self.brands = try container.decodeIfPresent([String].self, forKey: .brands) ?? Self.defaultBrands
+	}
+
+	private enum CodingKeys: String, CodingKey {
+		case acronyms
+		case brands
+	}
+}

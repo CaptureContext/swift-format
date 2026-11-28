@@ -14,7 +14,7 @@ Here's the list of available rules:
 - [action-domains](#action-domains)
 - [all-public-declarations-have-documentation](#all-public-declarations-have-documentation)
 - [always-use-literal-for-empty-collection-init](#always-use-literal-for-empty-collection-init)
-- [always-use-lower-camel-case](#always-use-lower-camel-case)
+- [prefer-lower-camel-case](#prefer-lower-camel-case)
 - [ambiguous-trailing-closure-overload](#ambiguous-trailing-closure-overload)
 - [argument-alignment](#argument-alignment)
 - [argument-layout](#argument-layout)
@@ -145,7 +145,7 @@ Format: All invalid use sites would be related with empty literal (with or witho
 
 `always-use-literal-for-empty-collection-init` rule can format your code automatically.
 
-### always-use-lower-camel-case
+### prefer-lower-camel-case
 
 All values should be written in lower camel-case (`lowerCamelCase`).
 Underscores (except at the beginning of an identifier) are disallowed.
@@ -160,7 +160,7 @@ functions are functions that either:
 Lint: If an identifier contains underscores or begins with a capital letter, a lint error is
       raised.
 
-`always-use-lower-camel-case` is a linter-only rule.
+`prefer-lower-camel-case` is a linter-only rule.
 
 ### ambiguous-trailing-closure-overload
 

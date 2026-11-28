@@ -19,7 +19,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(ActionDomains.self): "action-domains",
   ObjectIdentifier(AllPublicDeclarationsHaveDocumentation.self): "all-public-declarations-have-documentation",
   ObjectIdentifier(AlwaysUseLiteralForEmptyCollectionInit.self): "always-use-literal-for-empty-collection-init",
-  ObjectIdentifier(AlwaysUseLowerCamelCase.self): "always-use-lower-camel-case",
+  ObjectIdentifier(AlwaysUseLowerCamelCase.self): "prefer-lower-camel-case",
   ObjectIdentifier(AmbiguousTrailingClosureOverload.self): "ambiguous-trailing-closure-overload",
   ObjectIdentifier(ArgumentAlignment.self): "argument-alignment",
   ObjectIdentifier(ArgumentLayout.self): "argument-layout",

@@ -52,6 +52,7 @@ extension Configuration {
     // CaptureContext fork: format rules run by priority, then by name.
     self.rulePriorities = [:]
     self.preferredLineLimit = PreferredLineLimit()
+    self.naming = NamingConfiguration()
     self.orderedImports = OrderedImportsConfiguration()
     self.swiftTestingNamingConventions = SwiftTestingNamingConventionsConfiguration()
   }

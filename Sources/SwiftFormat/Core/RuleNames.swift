@@ -34,6 +34,11 @@ public enum RuleNames {
 
   /// The configured name for a rule name or an upstream alias.
   public static func canonical(_ name: String) -> String {
-    RuleRegistry.aliases[name] ?? name
+    RuleRegistry.aliases[name] ?? renamed[name] ?? name
   }
+
+  /// Fork rule names that changed, old to new, still accepted in configurations and comments.
+  public static let renamed: [String: String] = [
+    "always-use-lower-camel-case": "prefer-lower-camel-case"
+  ]
 }
