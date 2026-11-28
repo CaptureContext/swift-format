@@ -40,7 +40,7 @@ public final class AttributedDeclarationSpacing: SyntaxFormatRule {
 	public static let summary: String = "Separate an attributed declaration from adjacent declarations with a blank line."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
-		let collector: AttributedDeclarationSpacingCollector = .init(rule: self, lines: .init(node))
+		let collector: AttributedDeclarationSpacingCollector = .init(rule: self, lines: .init(node), tree: node)
 		collector.walk(node)
 		return isRewriting ? collector.edits.apply(to: node) : node
 	}
@@ -49,13 +49,15 @@ public final class AttributedDeclarationSpacing: SyntaxFormatRule {
 private final class AttributedDeclarationSpacingCollector: SyntaxVisitor {
 	let rule: AttributedDeclarationSpacing
 	let file: SourceLines
-	let edits: LayoutEdits = .init()
+	let edits: LayoutEdits
 
 	init(
 		rule: AttributedDeclarationSpacing,
-		lines: SourceLines
+		lines: SourceLines,
+		tree: SourceFileSyntax
 	) {
 		self.rule = rule
+		self.edits = .init(for: tree)
 		self.file = lines
 		super.init(viewMode: .sourceAccurate)
 	}

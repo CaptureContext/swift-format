@@ -32,7 +32,7 @@ public final class GuardTrivialElseBlock: SyntaxFormatRule {
 	public static let summary: String = "A bare return, `return nil`, `return .none`, `break` or `continue` stays on the `else` line: `else { return }`."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
-		let collector: GuardTrivialElseBlockCollector = .init(rule: self)
+		let collector: GuardTrivialElseBlockCollector = .init(rule: self, tree: node)
 		collector.walk(node)
 		return isRewriting ? collector.edits.apply(to: node) : node
 	}
@@ -73,10 +73,11 @@ public final class GuardTrivialElseBlock: SyntaxFormatRule {
 
 private final class GuardTrivialElseBlockCollector: SyntaxVisitor {
 	let rule: GuardTrivialElseBlock
-	let edits: LayoutEdits = .init()
+	let edits: LayoutEdits
 
-	init(rule: GuardTrivialElseBlock) {
+	init(rule: GuardTrivialElseBlock, tree: SourceFileSyntax) {
 		self.rule = rule
+		self.edits = .init(for: tree)
 		super.init(viewMode: .sourceAccurate)
 	}
 

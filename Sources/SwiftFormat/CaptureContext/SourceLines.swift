@@ -204,3 +204,18 @@ extension SourceLines {
 		return lines
 	}
 }
+
+// MARK: - Findings at a position
+
+extension Rule {
+	/// Emits a finding at an absolute position of `tree`, such as inside a token's trivia.
+	internal func diagnose(
+		_ message: Finding.Message,
+		at position: AbsolutePosition,
+		in tree: SourceFileSyntax,
+		lines: SourceLines
+	) {
+		let location: SourceLocation = lines.converter.location(for: position)
+		diagnose(message, line: location.line, column: location.column, in: tree, lines: lines)
+	}
+}

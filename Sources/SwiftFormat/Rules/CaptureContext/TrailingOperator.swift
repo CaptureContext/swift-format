@@ -35,7 +35,7 @@ public final class TrailingOperator: SyntaxFormatRule {
 	public static let summary: String = "Lead continuation lines with their operators instead of ending a line with one."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
-		let collector: TrailingOperatorCollector = .init(rule: self)
+		let collector: TrailingOperatorCollector = .init(rule: self, tree: node)
 		collector.walk(node)
 		return isRewriting ? collector.edits.apply(to: node) : node
 	}
@@ -43,10 +43,11 @@ public final class TrailingOperator: SyntaxFormatRule {
 
 private final class TrailingOperatorCollector: SyntaxVisitor {
 	let rule: TrailingOperator
-	let edits: LayoutEdits = .init()
+	let edits: LayoutEdits
 
-	init(rule: TrailingOperator) {
+	init(rule: TrailingOperator, tree: SourceFileSyntax) {
 		self.rule = rule
+		self.edits = .init(for: tree)
 		super.init(viewMode: .sourceAccurate)
 	}
 

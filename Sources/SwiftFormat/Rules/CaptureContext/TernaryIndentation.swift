@@ -34,7 +34,7 @@ public final class TernaryIndentation: SyntaxFormatRule {
 	public static let summary: String = "Align a multiline ternary's `?` and `:` with the line its expression starts on, not with continuation indentation."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
-		let collector: TernaryIndentationCollector = .init(rule: self)
+		let collector: TernaryIndentationCollector = .init(rule: self, tree: node)
 		collector.walk(node)
 		return isRewriting ? collector.edits.apply(to: node) : node
 	}
@@ -42,10 +42,11 @@ public final class TernaryIndentation: SyntaxFormatRule {
 
 private final class TernaryIndentationCollector: SyntaxVisitor {
 	let rule: TernaryIndentation
-	let edits: LayoutEdits = .init()
+	let edits: LayoutEdits
 
-	init(rule: TernaryIndentation) {
+	init(rule: TernaryIndentation, tree: SourceFileSyntax) {
 		self.rule = rule
+		self.edits = .init(for: tree)
 		super.init(viewMode: .sourceAccurate)
 	}
 

@@ -32,7 +32,7 @@ public final class AttributeOwnLine: SyntaxFormatRule {
 	public static let summary: String = "Put every attribute on its own line."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
-		let collector: AttributeOwnLineCollector = .init(rule: self)
+		let collector: AttributeOwnLineCollector = .init(rule: self, tree: node)
 		collector.walk(node)
 		return isRewriting ? collector.edits.apply(to: node) : node
 	}
@@ -40,10 +40,11 @@ public final class AttributeOwnLine: SyntaxFormatRule {
 
 private final class AttributeOwnLineCollector: SyntaxVisitor {
 	let rule: AttributeOwnLine
-	let edits: LayoutEdits = .init()
+	let edits: LayoutEdits
 
-	init(rule: AttributeOwnLine) {
+	init(rule: AttributeOwnLine, tree: SourceFileSyntax) {
 		self.rule = rule
+		self.edits = .init(for: tree)
 		super.init(viewMode: .sourceAccurate)
 	}
 
@@ -74,7 +75,7 @@ private final class AttributeOwnLineCollector: SyntaxVisitor {
 
 			let indentation: String = listStart.lineIndentation
 			edits.setTrailingTrivia(lastToken.trailingTrivia.withoutTrailingWhitespace, of: lastToken)
-			edits.setLeadingTrivia(Trivia(pieces: [.newlines(1)] + Trivia(indentation: indentation).pieces), of: nextToken)
+			edits.setLeadingTrivia(edits.newLine(indentation: indentation), of: nextToken)
 		}
 
 		return .visitChildren

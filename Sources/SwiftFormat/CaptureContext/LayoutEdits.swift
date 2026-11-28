@@ -16,7 +16,35 @@ internal final class LayoutEdits {
 	private var leading: [SyntaxIdentifier: Trivia] = [:]
 	private var trailing: [SyntaxIdentifier: Trivia] = [:]
 
-	internal init() {}
+	/// The line break inserted lines use: the kind the file already uses.
+	internal let lineBreak: TriviaPiece
+
+	/// - Parameter tree: The tree the edits are for, whose first line break decides the kind
+	///   inserted line breaks are.
+	internal init(for tree: some SyntaxProtocol) {
+		self.lineBreak = Self.lineBreak(in: tree)
+	}
+
+	/// A line break followed by `indentation`.
+	internal func newLine(indentation: String) -> Trivia {
+		Trivia(pieces: [lineBreak] + Trivia(indentation: indentation).pieces)
+	}
+
+	/// One line break of the kind the tree's first line break is, `\n` if it has none.
+	internal static func lineBreak(in tree: some SyntaxProtocol) -> TriviaPiece {
+		for token in tree.tokens(viewMode: .sourceAccurate) {
+			for piece in token.leadingTrivia.pieces + token.trailingTrivia.pieces {
+				switch piece {
+				case .carriageReturnLineFeeds: return .carriageReturnLineFeeds(1)
+				case .carriageReturns: return .carriageReturns(1)
+				case .newlines: return .newlines(1)
+				default: continue
+				}
+			}
+		}
+
+		return .newlines(1)
+	}
 
 	internal var isEmpty: Bool { leading.isEmpty && trailing.isEmpty }
 
@@ -89,14 +117,14 @@ extension Trivia {
 
 	/// The spaces and tabs after the last line break, or nil when the trivia has no line break.
 	internal var indentationAfterLastNewline: String? {
-		guard let newline = pieces.lastIndex(where: \.isNewline) else { return nil }
+		guard let newline = pieces.lastIndex(where: \.isLineBreak) else { return nil }
 		return Self.whitespace(in: pieces[(newline + 1)...])
 	}
 
 	/// The trivia with the whitespace after its last line break replaced. Trivia without a line
 	/// break is returned unchanged.
 	internal func withIndentation(_ indentation: String) -> Trivia {
-		guard let newline = pieces.lastIndex(where: \.isNewline) else { return self }
+		guard let newline = pieces.lastIndex(where: \.isLineBreak) else { return self }
 
 		var result: [TriviaPiece] = Array(pieces[...newline])
 		result.append(contentsOf: Trivia(indentation: indentation).pieces)
@@ -130,7 +158,7 @@ extension Trivia {
 	internal func addingBlankLine() -> Trivia? {
 		var pieces: [TriviaPiece] = self.pieces
 
-		guard let index = pieces.firstIndex(where: \.isNewline) else { return nil }
+		guard let index = pieces.firstIndex(where: \.isLineBreak) else { return nil }
 
 		switch pieces[index] {
 		case .newlines(let count): pieces[index] = .newlines(count + 1)
@@ -158,6 +186,17 @@ extension Trivia {
 }
 
 extension TriviaPiece {
+	/// Whether the piece is a line break of any kind: `\n`, `\r` or `\r\n`.
+	///
+	/// Not `isNewline`: upstream's `NoCasesWithOnlyFallthrough.swift` declares a module-wide
+	/// `isNewline` that shadows swift-syntax's and only counts `\n`.
+	internal var isLineBreak: Bool {
+		switch self {
+		case .newlines, .carriageReturns, .carriageReturnLineFeeds: true
+		default: false
+		}
+	}
+
 	internal var isSpaceOrTab: Bool {
 		switch self {
 		case .spaces, .tabs: true

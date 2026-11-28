@@ -40,7 +40,7 @@ public final class GuardConditionOnKeywordLine: SyntaxFormatRule {
 	public static let summary: String = "When a guard's conditions take several lines, put the first one on the line after `guard` too."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
-		let collector: GuardConditionOnKeywordLineCollector = .init(rule: self)
+		let collector: GuardConditionOnKeywordLineCollector = .init(rule: self, tree: node)
 		collector.walk(node)
 		return isRewriting ? collector.edits.apply(to: node) : node
 	}
@@ -48,10 +48,11 @@ public final class GuardConditionOnKeywordLine: SyntaxFormatRule {
 
 private final class GuardConditionOnKeywordLineCollector: SyntaxVisitor {
 	let rule: GuardConditionOnKeywordLine
-	let edits: LayoutEdits = .init()
+	let edits: LayoutEdits
 
-	init(rule: GuardConditionOnKeywordLine) {
+	init(rule: GuardConditionOnKeywordLine, tree: SourceFileSyntax) {
 		self.rule = rule
+		self.edits = .init(for: tree)
 		super.init(viewMode: .sourceAccurate)
 	}
 
@@ -115,7 +116,7 @@ private final class GuardConditionOnKeywordLineCollector: SyntaxVisitor {
 			guard !edits.trailingTrivia(of: previous).hasAnyComments else { continue }
 
 			edits.setTrailingTrivia(edits.trailingTrivia(of: previous).withoutTrailingWhitespace, of: previous)
-			edits.setLeadingTrivia(Trivia(pieces: [.newlines(1)] + Trivia(indentation: conditionIndentation).pieces), of: start)
+			edits.setLeadingTrivia(edits.newLine(indentation: conditionIndentation), of: start)
 
 			let continuation: [String] = condition.tokens(viewMode: .sourceAccurate)
 				.dropFirst()
@@ -129,7 +130,7 @@ private final class GuardConditionOnKeywordLineCollector: SyntaxVisitor {
 		// `else` closes the list at the guard's indentation.
 		if !node.elseKeyword.leadingTrivia.hasNewline, let previous = node.elseKeyword.previousToken(viewMode: .sourceAccurate) {
 			edits.setTrailingTrivia(edits.trailingTrivia(of: previous).withoutTrailingWhitespace, of: previous)
-			edits.setLeadingTrivia(Trivia(pieces: [.newlines(1)] + Trivia(indentation: guardIndentation).pieces), of: node.elseKeyword)
+			edits.setLeadingTrivia(edits.newLine(indentation: guardIndentation), of: node.elseKeyword)
 		}
 
 		return .visitChildren

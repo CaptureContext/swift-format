@@ -29,7 +29,7 @@ public final class SwitchCaseSeparation: SyntaxFormatRule {
 	+ "an expanded switch separates every case after the first."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
-		let collector: SwitchCaseSeparationCollector = .init(rule: self, lines: .init(node))
+		let collector: SwitchCaseSeparationCollector = .init(rule: self, lines: .init(node), tree: node)
 		collector.walk(node)
 		return isRewriting ? collector.edits.apply(to: node) : node
 	}
@@ -38,13 +38,15 @@ public final class SwitchCaseSeparation: SyntaxFormatRule {
 private final class SwitchCaseSeparationCollector: SyntaxVisitor {
 	let rule: SwitchCaseSeparation
 	let file: SourceLines
-	let edits: LayoutEdits = .init()
+	let edits: LayoutEdits
 
 	init(
 		rule: SwitchCaseSeparation,
-		lines: SourceLines
+		lines: SourceLines,
+		tree: SourceFileSyntax
 	) {
 		self.rule = rule
+		self.edits = .init(for: tree)
 		self.file = lines
 		super.init(viewMode: .sourceAccurate)
 	}
