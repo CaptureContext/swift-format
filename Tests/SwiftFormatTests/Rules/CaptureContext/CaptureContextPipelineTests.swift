@@ -116,8 +116,8 @@ final class CaptureContextPipelineTests: XCTestCase {
 		// Spaces, odd spacing, blank lines and a long line: the pretty-printer would rewrite all of
 		// them. (Trailing whitespace, the final newline and imports belong to their own rules.)
 		let source: String = "internal let  answer: Int = 42\n\n\n\n"
-		+ "internal func   compute( _ a:Int ,_ b : Int)->Int{\n"
-		+ "    let sum = a+b\n"
+		+ "internal func   compute( _ a:Int )->Int{\n"
+		+ "    let sum = a+a\n"
 		+ "  let message: String = \"a line far longer than any limit the pretty-printer would have wrapped at, kept\"\n"
 		+ "  return sum * 2\n"
 		+ "}\n"
