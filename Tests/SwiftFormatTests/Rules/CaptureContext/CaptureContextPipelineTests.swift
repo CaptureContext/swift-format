@@ -47,10 +47,11 @@ final class CaptureContextPipelineTests: XCTestCase {
 			internal let values: Array<Int> = []
 
 			"""
+		// extension-generic-constraints spells the extended type out with a `where` clause.
 		let expected: String = """
-			extension Array<Int> {}
-			extension Optional<[String]> {}
-			extension Dictionary<String, Int> {}
+			extension Array where Element == Int {}
+			extension Optional where Wrapped == [String] {}
+			extension Dictionary where Key == String, Value == Int {}
 			internal let values: [Int] = []
 
 			"""

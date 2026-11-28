@@ -22,14 +22,17 @@ Here's the list of available rules:
 - [attributed-declaration-spacing](#attributed-declaration-spacing)
 - [avoid-retroactive-conformances](#avoid-retroactive-conformances)
 - [begin-documentation-comment-with-one-line-summary](#begin-documentation-comment-with-one-line-summary)
+- [closure-attribute-order](#closure-attribute-order)
 - [closure-layout](#closure-layout)
 - [comment-spacing](#comment-spacing)
 - [dense-span](#dense-span)
 - [do-not-use-semicolons](#do-not-use-semicolons)
 - [documentation-parameters](#documentation-parameters)
 - [dont-repeat-type-in-static-properties](#dont-repeat-type-in-static-properties)
+- [error-reporting](#error-reporting)
 - [explicit-access-control](#explicit-access-control)
 - [explicit-property-type](#explicit-property-type)
+- [extension-generic-constraints](#extension-generic-constraints)
 - [file-scoped-declaration-privacy](#file-scoped-declaration-privacy)
 - [final-newline](#final-newline)
 - [fully-indirect-enum](#fully-indirect-enum)
@@ -73,17 +76,21 @@ Here's the list of available rules:
 - [reducer-action-equatable](#reducer-action-equatable)
 - [reducer-name-suffix](#reducer-name-suffix)
 - [replace-for-each-with-for-loop](#replace-for-each-with-for-loop)
+- [responsibility-names](#responsibility-names)
 - [return-void-instead-of-empty-tuple](#return-void-instead-of-empty-tuple)
+- [spi-internals](#spi-internals)
 - [swift-testing-naming-conventions](#swift-testing-naming-conventions)
 - [swiftui-state-qualified](#swiftui-state-qualified)
 - [switch-case-layout](#switch-case-layout)
 - [switch-case-separation](#switch-case-separation)
+- [switch-true](#switch-true)
 - [tab-indentation](#tab-indentation)
 - [ternary-indentation](#ternary-indentation)
 - [ternary-nesting](#ternary-nesting)
 - [trailing-operator](#trailing-operator)
 - [trailing-whitespace](#trailing-whitespace)
 - [type-names-should-be-capitalized](#type-names-should-be-capitalized)
+- [type-on-the-left](#type-on-the-left)
 - [use-early-exits](#use-early-exits)
 - [use-explicit-nil-check-in-conditions](#use-explicit-nil-check-in-conditions)
 - [use-let-in-every-bound-case-variable](#use-let-in-every-bound-case-variable)
@@ -93,6 +100,7 @@ Here's the list of available rules:
 - [use-triple-slash-for-documentation-comments](#use-triple-slash-for-documentation-comments)
 - [use-where-clauses-in-for-loops](#use-where-clauses-in-for-loops)
 - [validate-documentation-comments](#validate-documentation-comments)
+- [weak-captures](#weak-captures)
 
 ### acronym-case
 
@@ -314,6 +322,32 @@ Lint: If a comment does not begin with a single-line summary, a lint error is ra
 
 `begin-documentation-comment-with-one-line-summary` is a linter-only rule.
 
+### closure-attribute-order
+
+Order what precedes a closure type from the outside in: specifiers, then `@autoclosure`,
+`@escaping`, `@convention`, `@Sendable`, and the isolation last, right before the parameters.
+
+Guide: closure-attribute-order (swift-style declarations › Closure types).
+
+```swift
+// ❌
+public func schedule(_ job: @escaping @MainActor @Sendable () -> Void) {}
+public func log(_ message: @escaping @autoclosure () -> String) {}
+
+// ✅
+public func schedule(_ job: @escaping @Sendable @MainActor () -> Void) {}
+public func log(_ message: @autoclosure @escaping () -> String) {}
+```
+
+The isolation is `@isolated(any)` or a global actor (`@MainActor`, any other capitalized
+attribute). Attributes the guide doesn't order keep their places. Specifiers (`sending`,
+`inout`) already come first in Swift's grammar.
+
+Format: Reorders the attributes; their order has no meaning to the compiler. Attributes split by
+a line break, a comment or `#if` are reported but not moved.
+
+`closure-attribute-order` rule can format your code automatically.
+
 ### closure-layout
 
 A line past the limit because of a single-line closure breaks inside the closure.
@@ -422,6 +456,31 @@ Lint: Static properties of a type that return that type will yield a lint error.
 
 `dont-repeat-type-in-static-properties` is a linter-only rule.
 
+### error-reporting
+
+Use `withErrorReporting` instead of `try?` or printing in `catch`.
+
+Guide: error-reporting (swift-style fundamentals › Errors).
+
+```swift
+// ⚠️
+try? produceError()
+do { try store.save(record) } catch {}
+do { try produceError() } catch { print(error) }
+
+// ✅
+withErrorReporting { try produceError() }
+```
+
+Reported: a `try?` whose result is dropped (a statement of its own, or `_ = try? …`), an empty
+`catch` with no comment, and a `catch` that only prints. A `try?` whose value is used
+(`if let data = try? …`) is a choice the guide leaves open, and isn't reported.
+
+Lint: Reports, never rewrites: `withErrorReporting` comes from swift-issue-reporting, which a
+project may not depend on.
+
+`error-reporting` is a linter-only rule.
+
 ### explicit-access-control
 
 Every declaration in production code says its access level, `internal` included.
@@ -477,6 +536,32 @@ Properties only: the guide lets local variables infer their type.
 Lint: Reports the property's name. The type is the compiler's to infer, not the formatter's.
 
 `explicit-property-type` is a linter-only rule.
+
+### extension-generic-constraints
+
+Extend `Array`, `Optional` or `Dictionary` with a `where` clause, not `extension [Int]`,
+`extension Int?` or `extension Array<Int>`.
+
+Guide: extension-generic-constraints (swift-style declarations › Extensions).
+
+```swift
+// ❌
+extension [Tab] {}
+extension String? {}
+extension [Space.ID: [Tab]] {}
+extension Array<Tab> {}
+
+// ✅
+extension Array where Element == Tab {}
+extension Optional where Wrapped == String {}
+extension Dictionary where Key == Space.ID, Value == [Tab] {}
+extension Array where Element == Tab {}
+```
+
+Format: Spells the extended type out and puts its arguments first in the `where` clause. Both
+forms declare the same extension.
+
+`extension-generic-constraints` rule can format your code automatically.
 
 ### file-scoped-declaration-privacy
 
@@ -1230,6 +1315,31 @@ Lint:  invalid use of `forEach` yield will yield a lint error.
 
 `replace-for-each-with-for-loop` is a linter-only rule.
 
+### responsibility-names
+
+Name a type after the one job it does.
+
+Guide: responsibility-names (swift-style fundamentals › Naming).
+
+```swift
+// ⚠️
+internal final class PaymentManager {}
+internal enum StringHelper {}
+
+// ✅
+internal final class PaymentProcessor {}
+extension Checkout { internal final class Coordinator {} }
+internal struct Handler<each Value> {}
+```
+
+Reported: a type named `…Manager`, `…Helper`, `…Handler` or `…Coordinator` with a domain in
+front. The bare role (`Coordinator` inside `extension Checkout`, a generic `Handler`) is the
+form the guide accepts, where the surrounding name says what is managed.
+
+Lint: Reports the declaration; a rename is the author's.
+
+`responsibility-names` is a linter-only rule.
+
 ### return-void-instead-of-empty-tuple
 
 Return `Void`, not `()`, in signatures.
@@ -1242,6 +1352,29 @@ Lint: Returning `()` in a signature yields a lint error.
 Format: `-> ()` is replaced with `-> Void`
 
 `return-void-instead-of-empty-tuple` rule can format your code automatically.
+
+### spi-internals
+
+An API exposed through `@_spi(Internals)` takes a `_` or `__` prefix, and an underscored SPI is
+exposed through `@_spi(Internals)`.
+
+Guide: spi-internals (swift-style fundamentals › Naming).
+
+```swift
+// ⚠️
+@_spi(Internals) public func reduceWithoutObservation() {}
+@_spi(Private) public func _reduce() {}
+
+// ✅
+@_spi(Internals) public func _reduce() {}
+```
+
+An internal mirror of a public API (`sendWithoutAnimation` next to `send`) can't be told from a
+new API by its syntax, and isn't checked.
+
+Lint: Reports the declaration; a rename is the author's.
+
+`spi-internals` is a linter-only rule.
 
 ### swift-testing-naming-conventions
 
@@ -1345,6 +1478,35 @@ Format: Opens a blank line above each case that lacks one, above its comments, w
 it.
 
 `switch-case-separation` rule can format your code automatically.
+
+### switch-true
+
+`switch true` is for unrelated conditions; when every case tests one value, switch on it.
+
+Guide: switch-true (swift-style control-flow › Switch).
+
+```swift
+// ⚠️
+let title: String = switch true {
+case state == .loading: "Loading"
+case state == .failed: "Failed"
+default: "Items"
+}
+
+// ✅
+let title: String = switch state {
+case .loading: "Loading"
+case .failed: "Failed"
+default: "Items"
+}
+```
+
+Whether an `if` chain should become `switch true` depends on how related its conditions are,
+and isn't checked.
+
+Lint: Reports the switch; `==` may not be pattern matching for every type, so it isn't rewritten.
+
+`switch-true` is a linter-only rule.
 
 ### tab-indentation
 
@@ -1462,6 +1624,33 @@ Format: Removes the whitespace.
 Lint:  Types with un-capitalized names will yield a lint error.
 
 `type-names-should-be-capitalized` is a linter-only rule.
+
+### type-on-the-left
+
+When the type is explicit on the left, omit it on the right.
+
+Guide: type-on-the-left (swift-style declarations › Properties).
+
+```swift
+// ❌
+let cardView: CardView = CardView(model: cardModel, style: cardStyle)
+let view: SomeView = SomeView()
+let value: Value = Value.custom(0)
+
+// ✅
+let cardView: CardView = .init(model: cardModel, style: cardStyle)
+let view: SomeView = .init()
+let value: Value = .custom(0)
+```
+
+Only where the right side names the annotated type exactly: `T(…)`, `T.init(…)`, `T.member`
+and `T.member(…)` with `T` written as in the annotation. A declaration without a type
+(`let value = Value.custom(0)`) is `explicit-property-type`'s: the type to write can't always be
+read from the right side (`URL(string:)` returns an optional).
+
+Format: Replaces the type on the right with an implicit member: `.init(…)`, `.member`.
+
+`type-on-the-left` rule can format your code automatically.
 
 ### use-early-exits
 
@@ -1598,3 +1787,31 @@ Lint: Documentation comments that are incomplete (e.g. missing parameter documen
       invalid (uses `Parameters` when there is only one parameter) will yield a lint error.
 
 `validate-documentation-comments` is a linter-only rule.
+
+### weak-captures
+
+A weak `self` is unwrapped once, not chained on every line.
+
+Guide: weak-captures (swift-style fundamentals › Memory).
+
+```swift
+// ⚠️
+resource.request().onComplete { [weak self] response in
+	self?.updateModel(response)
+	self?.render()
+}
+
+// ✅
+resource.request().onComplete { [weak self] response in
+	guard let self else { return }
+	self.updateModel(response)
+	self.render()
+}
+```
+
+Whether a closure escapes and should capture `self` weakly at all needs type information, and
+isn't checked.
+
+Lint: Reports a `[weak self]` closure that uses `self?.` in two or more statements.
+
+`weak-captures` is a linter-only rule.

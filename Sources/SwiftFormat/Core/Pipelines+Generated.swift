@@ -48,6 +48,8 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(AcronymCase.visit, for: node)
     visitIfEnabled(AllPublicDeclarationsHaveDocumentation.visit, for: node)
     visitIfEnabled(NoAccessLevelOnExtensionDeclaration.visit, for: node)
+    visitIfEnabled(ResponsibilityNames.visit, for: node)
+    visitIfEnabled(SPIInternals.visit, for: node)
     visitIfEnabled(TypeNamesShouldBeCapitalized.visit, for: node)
     return .visitChildren
   }
@@ -55,6 +57,8 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: AcronymCase.self, for: node)
     onVisitPost(rule: AllPublicDeclarationsHaveDocumentation.self, for: node)
     onVisitPost(rule: NoAccessLevelOnExtensionDeclaration.self, for: node)
+    onVisitPost(rule: ResponsibilityNames.self, for: node)
+    onVisitPost(rule: SPIInternals.self, for: node)
     onVisitPost(rule: TypeNamesShouldBeCapitalized.self, for: node)
   }
 
@@ -90,6 +94,14 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: SwiftUIStateQualified.self, for: node)
   }
 
+  override func visit(_ node: CatchClauseSyntax) -> SyntaxVisitorContinueKind {
+    visitIfEnabled(ErrorReporting.visit, for: node)
+    return .visitChildren
+  }
+  override func visitPost(_ node: CatchClauseSyntax) {
+    onVisitPost(rule: ErrorReporting.self, for: node)
+  }
+
   override func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(AcronymCase.visit, for: node)
     visitIfEnabled(AllPublicDeclarationsHaveDocumentation.visit, for: node)
@@ -97,6 +109,8 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(BeginDocumentationCommentWithOneLineSummary.visit, for: node)
     visitIfEnabled(NoAccessLevelOnExtensionDeclaration.visit, for: node)
     visitIfEnabled(NoLeadingUnderscores.visit, for: node)
+    visitIfEnabled(ResponsibilityNames.visit, for: node)
+    visitIfEnabled(SPIInternals.visit, for: node)
     visitIfEnabled(TypeNamesShouldBeCapitalized.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     return .visitChildren
@@ -108,6 +122,8 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: BeginDocumentationCommentWithOneLineSummary.self, for: node)
     onVisitPost(rule: NoAccessLevelOnExtensionDeclaration.self, for: node)
     onVisitPost(rule: NoLeadingUnderscores.self, for: node)
+    onVisitPost(rule: ResponsibilityNames.self, for: node)
+    onVisitPost(rule: SPIInternals.self, for: node)
     onVisitPost(rule: TypeNamesShouldBeCapitalized.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
   }
@@ -115,11 +131,13 @@ class LintPipeline: SyntaxVisitor {
   override func visit(_ node: ClosureExprSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(NoEmptyLinesOpeningClosingBraces.visit, for: node)
     visitIfEnabled(OmitExplicitReturns.visit, for: node)
+    visitIfEnabled(WeakCaptures.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: ClosureExprSyntax) {
     onVisitPost(rule: NoEmptyLinesOpeningClosingBraces.self, for: node)
     onVisitPost(rule: OmitExplicitReturns.self, for: node)
+    onVisitPost(rule: WeakCaptures.self, for: node)
   }
 
   override func visit(_ node: ClosureParameterSyntax) -> SyntaxVisitorContinueKind {
@@ -215,6 +233,8 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(NoLeadingUnderscores.visit, for: node)
     visitIfEnabled(OneCasePerLine.visit, for: node)
     visitIfEnabled(ReducerNameSuffix.visit, for: node)
+    visitIfEnabled(ResponsibilityNames.visit, for: node)
+    visitIfEnabled(SPIInternals.visit, for: node)
     visitIfEnabled(TypeNamesShouldBeCapitalized.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     return .visitChildren
@@ -228,18 +248,22 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: NoLeadingUnderscores.self, for: node)
     onVisitPost(rule: OneCasePerLine.self, for: node)
     onVisitPost(rule: ReducerNameSuffix.self, for: node)
+    onVisitPost(rule: ResponsibilityNames.self, for: node)
+    onVisitPost(rule: SPIInternals.self, for: node)
     onVisitPost(rule: TypeNamesShouldBeCapitalized.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
   }
 
   override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(AvoidRetroactiveConformances.visit, for: node)
+    visitIfEnabled(ExtensionGenericConstraints.visit, for: node)
     visitIfEnabled(NoAccessLevelOnExtensionDeclaration.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: ExtensionDeclSyntax) {
     onVisitPost(rule: AvoidRetroactiveConformances.self, for: node)
+    onVisitPost(rule: ExtensionGenericConstraints.self, for: node)
     onVisitPost(rule: NoAccessLevelOnExtensionDeclaration.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
   }
@@ -287,6 +311,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(NoAccessLevelOnExtensionDeclaration.visit, for: node)
     visitIfEnabled(NoLeadingUnderscores.visit, for: node)
     visitIfEnabled(OmitExplicitReturns.visit, for: node)
+    visitIfEnabled(SPIInternals.visit, for: node)
     visitIfEnabled(SwiftTestingNamingConventions.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     visitIfEnabled(ValidateDocumentationComments.visit, for: node)
@@ -301,6 +326,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: NoAccessLevelOnExtensionDeclaration.self, for: node)
     onVisitPost(rule: NoLeadingUnderscores.self, for: node)
     onVisitPost(rule: OmitExplicitReturns.self, for: node)
+    onVisitPost(rule: SPIInternals.self, for: node)
     onVisitPost(rule: SwiftTestingNamingConventions.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
     onVisitPost(rule: ValidateDocumentationComments.self, for: node)
@@ -496,6 +522,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(BeginDocumentationCommentWithOneLineSummary.visit, for: node)
     visitIfEnabled(NoAccessLevelOnExtensionDeclaration.visit, for: node)
     visitIfEnabled(NoLeadingUnderscores.visit, for: node)
+    visitIfEnabled(SPIInternals.visit, for: node)
     visitIfEnabled(TypeNamesShouldBeCapitalized.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     return .visitChildren
@@ -506,6 +533,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: BeginDocumentationCommentWithOneLineSummary.self, for: node)
     onVisitPost(rule: NoAccessLevelOnExtensionDeclaration.self, for: node)
     onVisitPost(rule: NoLeadingUnderscores.self, for: node)
+    onVisitPost(rule: SPIInternals.self, for: node)
     onVisitPost(rule: TypeNamesShouldBeCapitalized.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
   }
@@ -525,6 +553,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(ArgumentLayout.visit, for: node)
     visitIfEnabled(AttributeOwnLine.visit, for: node)
     visitIfEnabled(AttributedDeclarationSpacing.visit, for: node)
+    visitIfEnabled(ClosureAttributeOrder.visit, for: node)
     visitIfEnabled(ClosureLayout.visit, for: node)
     visitIfEnabled(CommentSpacing.visit, for: node)
     visitIfEnabled(DenseSpan.visit, for: node)
@@ -552,6 +581,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(TernaryIndentation.visit, for: node)
     visitIfEnabled(TrailingOperator.visit, for: node)
     visitIfEnabled(TrailingWhitespace.visit, for: node)
+    visitIfEnabled(TypeOnTheLeft.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: SourceFileSyntax) {
@@ -561,6 +591,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: ArgumentLayout.self, for: node)
     onVisitPost(rule: AttributeOwnLine.self, for: node)
     onVisitPost(rule: AttributedDeclarationSpacing.self, for: node)
+    onVisitPost(rule: ClosureAttributeOrder.self, for: node)
     onVisitPost(rule: ClosureLayout.self, for: node)
     onVisitPost(rule: CommentSpacing.self, for: node)
     onVisitPost(rule: DenseSpan.self, for: node)
@@ -588,6 +619,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: TernaryIndentation.self, for: node)
     onVisitPost(rule: TrailingOperator.self, for: node)
     onVisitPost(rule: TrailingWhitespace.self, for: node)
+    onVisitPost(rule: TypeOnTheLeft.self, for: node)
   }
 
   override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
@@ -599,6 +631,8 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(NoLeadingUnderscores.visit, for: node)
     visitIfEnabled(ReducerActionEquatable.visit, for: node)
     visitIfEnabled(ReducerNameSuffix.visit, for: node)
+    visitIfEnabled(ResponsibilityNames.visit, for: node)
+    visitIfEnabled(SPIInternals.visit, for: node)
     visitIfEnabled(TypeNamesShouldBeCapitalized.visit, for: node)
     visitIfEnabled(UseSynthesizedInitializer.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
@@ -613,6 +647,8 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: NoLeadingUnderscores.self, for: node)
     onVisitPost(rule: ReducerActionEquatable.self, for: node)
     onVisitPost(rule: ReducerNameSuffix.self, for: node)
+    onVisitPost(rule: ResponsibilityNames.self, for: node)
+    onVisitPost(rule: SPIInternals.self, for: node)
     onVisitPost(rule: TypeNamesShouldBeCapitalized.self, for: node)
     onVisitPost(rule: UseSynthesizedInitializer.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
@@ -665,11 +701,13 @@ class LintPipeline: SyntaxVisitor {
   override func visit(_ node: SwitchExprSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(NoEmptyLinesOpeningClosingBraces.visit, for: node)
     visitIfEnabled(NoParensAroundConditions.visit, for: node)
+    visitIfEnabled(SwitchTrue.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: SwitchExprSyntax) {
     onVisitPost(rule: NoEmptyLinesOpeningClosingBraces.self, for: node)
     onVisitPost(rule: NoParensAroundConditions.self, for: node)
+    onVisitPost(rule: SwitchTrue.self, for: node)
   }
 
   override func visit(_ node: TernaryExprSyntax) -> SyntaxVisitorContinueKind {
@@ -689,10 +727,12 @@ class LintPipeline: SyntaxVisitor {
   }
 
   override func visit(_ node: TryExprSyntax) -> SyntaxVisitorContinueKind {
+    visitIfEnabled(ErrorReporting.visit, for: node)
     visitIfEnabled(NeverUseForceTry.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: TryExprSyntax) {
+    onVisitPost(rule: ErrorReporting.self, for: node)
     onVisitPost(rule: NeverUseForceTry.self, for: node)
   }
 
@@ -702,6 +742,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(BeginDocumentationCommentWithOneLineSummary.visit, for: node)
     visitIfEnabled(NoAccessLevelOnExtensionDeclaration.visit, for: node)
     visitIfEnabled(NoLeadingUnderscores.visit, for: node)
+    visitIfEnabled(SPIInternals.visit, for: node)
     visitIfEnabled(TypeNamesShouldBeCapitalized.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     return .visitChildren
@@ -712,6 +753,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: BeginDocumentationCommentWithOneLineSummary.self, for: node)
     onVisitPost(rule: NoAccessLevelOnExtensionDeclaration.self, for: node)
     onVisitPost(rule: NoLeadingUnderscores.self, for: node)
+    onVisitPost(rule: SPIInternals.self, for: node)
     onVisitPost(rule: TypeNamesShouldBeCapitalized.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
   }
@@ -724,6 +766,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(ExplicitPropertyType.visit, for: node)
     visitIfEnabled(NeverUseImplicitlyUnwrappedOptionals.visit, for: node)
     visitIfEnabled(NoAccessLevelOnExtensionDeclaration.visit, for: node)
+    visitIfEnabled(SPIInternals.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     return .visitChildren
   }
@@ -735,6 +778,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: ExplicitPropertyType.self, for: node)
     onVisitPost(rule: NeverUseImplicitlyUnwrappedOptionals.self, for: node)
     onVisitPost(rule: NoAccessLevelOnExtensionDeclaration.self, for: node)
+    onVisitPost(rule: SPIInternals.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
   }
 
@@ -758,9 +802,11 @@ extension FormatPipeline {
       FormatRuleEntry(name: "argument-layout", rewrite: { ArgumentLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "attribute-own-line", rewrite: { AttributeOwnLine(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "attributed-declaration-spacing", rewrite: { AttributedDeclarationSpacing(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "closure-attribute-order", rewrite: { ClosureAttributeOrder(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "closure-layout", rewrite: { ClosureLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "do-not-use-semicolons", rewrite: { DoNotUseSemicolons(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "explicit-access-control", rewrite: { ExplicitAccessControl(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "extension-generic-constraints", rewrite: { ExtensionGenericConstraints(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "file-scoped-declaration-privacy", rewrite: { FileScopedDeclarationPrivacy(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "final-newline", rewrite: { FinalNewline(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "fully-indirect-enum", rewrite: { FullyIndirectEnum(context: $0).rewrite($1) }),
@@ -796,6 +842,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "ternary-indentation", rewrite: { TernaryIndentation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-operator", rewrite: { TrailingOperator(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-whitespace", rewrite: { TrailingWhitespace(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "type-on-the-left", rewrite: { TypeOnTheLeft(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "use-early-exits", rewrite: { UseEarlyExits(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "use-explicit-nil-check-in-conditions", rewrite: { UseExplicitNilCheckInConditions(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "use-let-in-every-bound-case-variable", rewrite: { UseLetInEveryBoundCaseVariable(context: $0).rewrite($1) }),

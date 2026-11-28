@@ -71,7 +71,7 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 	/// The rules the arx-browser StyleChecker had: every CaptureContext rule but the ones added in
 	/// the fork (the whitespace rules and the measured guard rules).
 	static var styleCheckerRuleNames: Set<String> {
-		captureContextRuleNames.subtracting([
+		let forkAdded: [String] = [
 			TrailingWhitespace.ruleName,
 			FinalNewline.ruleName,
 			GuardTwoLine.ruleName,
@@ -85,7 +85,16 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			AcronymCase.ruleName,
 			ExplicitAccessControl.ruleName,
 			ModifierOrder.ruleName,
-		])
+			ClosureAttributeOrder.ruleName,
+			ExtensionGenericConstraints.ruleName,
+			TypeOnTheLeft.ruleName,
+			ErrorReporting.ruleName,
+			ResponsibilityNames.ruleName,
+			SPIInternals.ruleName,
+			SwitchTrue.ruleName,
+			WeakCaptures.ruleName,
+		]
+		return captureContextRuleNames.subtracting(forkAdded)
 	}
 
 	/// Every StyleChecker rule that reports in `source`, by name.
