@@ -562,6 +562,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(FileScopedDeclarationPrivacy.visit, for: node)
     visitIfEnabled(FinalNewline.visit, for: node)
     visitIfEnabled(FunctionDeclarations.visit, for: node)
+    visitIfEnabled(GenericDeclarations.visit, for: node)
     visitIfEnabled(GuardComplexElseBlock.visit, for: node)
     visitIfEnabled(GuardConditionOnKeywordLine.visit, for: node)
     visitIfEnabled(GuardSplitElseBlock.visit, for: node)
@@ -600,6 +601,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: FileScopedDeclarationPrivacy.self, for: node)
     onVisitPost(rule: FinalNewline.self, for: node)
     onVisitPost(rule: FunctionDeclarations.self, for: node)
+    onVisitPost(rule: GenericDeclarations.self, for: node)
     onVisitPost(rule: GuardComplexElseBlock.self, for: node)
     onVisitPost(rule: GuardConditionOnKeywordLine.self, for: node)
     onVisitPost(rule: GuardSplitElseBlock.self, for: node)
@@ -811,6 +813,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "final-newline", rewrite: { FinalNewline(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "fully-indirect-enum", rewrite: { FullyIndirectEnum(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "function-declarations", rewrite: { FunctionDeclarations(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "generic-declarations", rewrite: { GenericDeclarations(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "group-numeric-literals", rewrite: { GroupNumericLiterals(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-complex-else-block", rewrite: { GuardComplexElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-condition-on-keyword-line", rewrite: { GuardConditionOnKeywordLine(context: $0).rewrite($1) }),

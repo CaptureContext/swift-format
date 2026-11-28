@@ -37,6 +37,7 @@ Here's the list of available rules:
 - [final-newline](#final-newline)
 - [fully-indirect-enum](#fully-indirect-enum)
 - [function-declarations](#function-declarations)
+- [generic-declarations](#generic-declarations)
 - [group-numeric-literals](#group-numeric-literals)
 - [guard-complex-else-block](#guard-complex-else-block)
 - [guard-condition-on-keyword-line](#guard-condition-on-keyword-line)
@@ -236,6 +237,10 @@ Measured, for a call whose arguments are all on the line of `(`:
 - Three or more arguments with a label go one per line.
 - Two labeled arguments on one line are reported but not moved: the author judges their weight
   and breaks them by hand, or silences the warning with `// format:disable:next argument-layout`.
+  The `inline-labeled-arguments` parameter, 1 by default, is how many labeled arguments a call
+  keeps on one line without the warning: 2 turns it off, in the configuration's
+  `ruleParameters` or for a file or region with `// format:adjust argument-layout
+  inline-labeled-arguments:2`.
 - Otherwise the line, up to `)`, must fit the preferred line limit scaled for the argument
   count: all of it for one argument, half of it for ten or more.
 - An argument that spans lines with more arguments after it breaks the list too.
@@ -531,7 +536,16 @@ let someView = SomeView() { $0
 }
 ```
 
-Properties only: the guide lets local variables infer their type.
+A local variable may leave its type out, unless its value is a literal: an integer, float,
+string, boolean, array or dictionary literal doesn't say which type it becomes.
+
+```swift
+let frame = view.frame // ✅
+let candidates = isPrimeRequired ? primeCandidates : allCandidates // ✅
+let statuses = try await Product.SubscriptionInfo.status(for: groupID) // ✅
+let retryCount = 3 // ❌
+let retryCount: Int = 3 // ✅
+```
 
 Lint: Reports the property's name. The type is the compiler's to infer, not the formatter's.
 
@@ -602,32 +616,66 @@ Format: Enums where all cases are `indirect` will be rewritten such that the enu
 
 ### function-declarations
 
-A function's parameters go on one line when the signature is short and light, and one per
-line otherwise.
+One parameter stays on the line of `(` when the signature fits; two or more go one per line.
 
 Guide: function-declarations (swift-style declarations › Functions).
 
 ```swift
 internal func select(_ tab: Tab) {} // ✅
-internal func sum(_ a: Int, _ b: Int) -> Int { a + b } // ✅
+internal func sum(_ a: Int, _ b: Int) -> Int { a + b } // ✅ names of one to three characters
 
 // ✅
-internal func sendRequest(
-	_ request: URLRequest,
-	using session: URLSession
-) async throws -> (Data, Response) {
+internal init(
+	title: String,
+	count: Int
+) {
 ```
 
-Measured, for a function or initializer whose parameters are all on the line of `(`:
-- Three or more parameters, or two that both have labels, go one per line.
-- Otherwise the signature, from the start of its line through the return type, must fit the
-  preferred line limit scaled for the parameter count.
+For a function or initializer whose parameters are all on the line of `(`:
+- Two or more parameters go one per line, even when the signature fits.
+- One parameter stays when the signature, from the start of its line through the return type,
+  fits the preferred line limit.
+- Except at most three parameters whose internal names have one to three characters, when the
+  signature fits: `(_ a: Int, _ b: Int)` and `(lhs: Self, rhs: Self)` stay, `(title: String,
+  count: Int)` doesn't. See `hasShortParameterNames`.
 A signature already written one parameter per line stays so.
 
 Format: Gives each parameter its own line one level in, and `)` its own line, with the effects
 and return type after it.
 
 `function-declarations` rule can format your code automatically.
+
+### generic-declarations
+
+A short list of plain generic parameters stays on one line; a longer one gets a line per
+parameter.
+
+Guide: generic-declarations (swift-style declarations › Functions).
+
+```swift
+internal func pipe<A, B, C>( // ✅
+internal func zip<Arg1, Arg2>( // ✅
+
+// ❌
+internal final class MyComplexCustomView<ComplexCustomDelegate, ComplexCustomDataSource, Content> {}
+
+// ✅
+internal final class MyComplexCustomView<
+	ComplexCustomDelegate,
+	ComplexCustomDataSource,
+	Content
+> {}
+```
+
+Measured, for a list of plain names (no constraints) written on the line of `<`: the number of
+names plus the longest name's length, at most 8 (`<A, B, C>` is 4, `<Arg1, Arg2>` 6,
+`<Upstream, Downstream>` 12), and the line through `>` fitting the preferred line limit. A list
+that passes stays as the author wrote it, on one line or one name per line. A list with a
+constraint is left alone.
+
+Format: Gives each name its own line one level in, and `>` its own line.
+
+`generic-declarations` rule can format your code automatically.
 
 ### group-numeric-literals
 
@@ -1575,6 +1623,14 @@ swift-format folds operator sequences before rules run, so an unparenthesized te
 another one's `else` branch is that ternary's `elseExpression`, and one in its `then` branch
 is its `thenExpression`. The StyleChecker read the same shapes from unfolded sequences and
 reports at the same `?`.
+
+Three levels, parenthesized or not, are reported at the outermost ternary's `?`: use a
+`switch`. Two parenthesized levels are accepted.
+
+```swift
+let icon: String = isFolder ? (isOpen ? "folder.open" : "folder") : "doc" // ✅
+let symbol: String = isFolder ? (isShared ? (isOpen ? "a" : "b") : "c") : "doc" // ❌
+```
 
 Lint: Reports the nested ternary's `?` (or the outer one's, for a `then` branch).
 

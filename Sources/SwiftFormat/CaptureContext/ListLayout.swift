@@ -171,6 +171,15 @@ internal struct ListShape {
 		self.labeled = parameters.count { $0.firstName.tokenKind != .wildcard }
 	}
 
+	/// A generic parameter list, `<` and `>` taking the places of the parentheses.
+	internal init(genericClause clause: GenericParameterClauseSyntax) {
+		self.leftParen = clause.leftAngle
+		self.rightParen = clause.rightAngle
+		self.elements = clause.parameters.map(Syntax.init)
+		self.counted = self.elements
+		self.labeled = 0
+	}
+
 	private static func startsLine(_ node: Syntax) -> Bool {
 		node.firstToken(viewMode: .sourceAccurate)?.leadingTrivia.hasNewline ?? false
 	}

@@ -42,6 +42,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(FinalNewline.self): "final-newline",
   ObjectIdentifier(FullyIndirectEnum.self): "fully-indirect-enum",
   ObjectIdentifier(FunctionDeclarations.self): "function-declarations",
+  ObjectIdentifier(GenericDeclarations.self): "generic-declarations",
   ObjectIdentifier(GroupNumericLiterals.self): "group-numeric-literals",
   ObjectIdentifier(GuardComplexElseBlock.self): "guard-complex-else-block",
   ObjectIdentifier(GuardConditionOnKeywordLine.self): "guard-condition-on-keyword-line",

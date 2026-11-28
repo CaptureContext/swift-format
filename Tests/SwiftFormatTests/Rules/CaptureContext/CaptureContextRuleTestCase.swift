@@ -33,7 +33,8 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 	/// defaults.
 	final func findings(
 		in source: String,
-		enabling rules: Set<String>
+		enabling rules: Set<String>,
+		adjusting adjust: (inout Configuration) -> Void = { _ in }
 	) -> [Finding] {
 		let tree: SourceFileSyntax = Parser.parse(source: source)
 		let folded: SourceFileSyntax = OperatorTable.standardOperators
@@ -41,8 +42,10 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			.as(SourceFileSyntax.self)!
 
 		var findings: [Finding] = []
+		var configuration: Configuration = Self.configuration(enabling: rules)
+		adjust(&configuration)
 		let linter: SwiftLinter = .init(
-			configuration: Self.configuration(enabling: rules),
+			configuration: configuration,
 			findingConsumer: { findings.append($0) }
 		)
 
@@ -93,6 +96,7 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			SPIInternals.ruleName,
 			SwitchTrue.ruleName,
 			WeakCaptures.ruleName,
+			GenericDeclarations.ruleName,
 		]
 		return captureContextRuleNames.subtracting(forkAdded)
 	}
