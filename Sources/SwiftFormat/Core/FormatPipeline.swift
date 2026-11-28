@@ -30,3 +30,32 @@ struct FormatPipeline {
     self.context = context
   }
 }
+
+// CaptureContext fork: format rules run in an order the configuration can change.
+
+import SwiftSyntax
+
+/// A format rule in the generated pipeline.
+struct FormatRuleEntry {
+  /// The name the rule is configured by.
+  let name: String
+
+  /// Runs the rule over a tree.
+  let rewrite: (Context, Syntax) -> Syntax
+}
+
+extension FormatPipeline {
+  /// The rules in the order they run: higher `rulePriorities` value first, rules without one at 0,
+  /// and rules with the same priority by name.
+  static func ordered(
+    _ rules: [FormatRuleEntry],
+    priorities: [String: Int]
+  ) -> [FormatRuleEntry] {
+    rules.sorted { lhs, rhs in
+      let lhsPriority = priorities[lhs.name] ?? 0
+      let rhsPriority = priorities[rhs.name] ?? 0
+      if lhsPriority != rhsPriority { return lhsPriority > rhsPriority }
+      return lhs.name < rhs.name
+    }
+  }
+}

@@ -104,17 +104,27 @@ import Foundation
 
       extension FormatPipeline {
 
-        func rewrite(_ node: Syntax) -> Syntax {
-          var node = node
+        /// Every format rule with the name it is configured by. `rewrite(_:)` runs them in the order
+        /// `ordered(_:priorities:)` gives: higher priority first, then by name.
+        static func formatRules() -> [FormatRuleEntry] {
+          return [
 
       """
-    for ruleName in ruleCollector.allFormatters.map({ $0.typeName }).sorted() {
+    for rule in ruleCollector.allFormatters.sorted(by: { $0.ruleName < $1.ruleName }) {
       result += """
-            node = \(ruleName)(context: context).rewrite(node)
+              FormatRuleEntry(name: "\(rule.ruleName)", rewrite: { \(rule.typeName)(context: $0).rewrite($1) }),
 
         """
     }
     result += """
+          ]
+        }
+
+        func rewrite(_ node: Syntax) -> Syntax {
+          var node = node
+          for rule in Self.ordered(Self.formatRules(), priorities: context.configuration.rulePriorities) {
+            node = rule.rewrite(context, node)
+          }
           return node
         }
       }

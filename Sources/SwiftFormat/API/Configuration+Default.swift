@@ -49,6 +49,8 @@ extension Configuration {
     self.indentBlankLines = false
     // CaptureContext fork: format rules own layout; the pretty-printer is bypassed.
     self.usePrettyPrinter = false
+    // CaptureContext fork: format rules run by priority, then by name.
+    self.rulePriorities = [:]
     self.orderedImports = OrderedImportsConfiguration()
     self.swiftTestingNamingConventions = SwiftTestingNamingConventionsConfiguration()
   }
