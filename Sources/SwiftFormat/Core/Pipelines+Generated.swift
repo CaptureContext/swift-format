@@ -511,6 +511,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(ArgumentLayout.visit, for: node)
     visitIfEnabled(AttributeOwnLine.visit, for: node)
     visitIfEnabled(AttributedDeclarationSpacing.visit, for: node)
+    visitIfEnabled(ClosureLayout.visit, for: node)
     visitIfEnabled(CommentSpacing.visit, for: node)
     visitIfEnabled(DenseSpan.visit, for: node)
     visitIfEnabled(DocumentationParameters.visit, for: node)
@@ -542,6 +543,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: ArgumentLayout.self, for: node)
     onVisitPost(rule: AttributeOwnLine.self, for: node)
     onVisitPost(rule: AttributedDeclarationSpacing.self, for: node)
+    onVisitPost(rule: ClosureLayout.self, for: node)
     onVisitPost(rule: CommentSpacing.self, for: node)
     onVisitPost(rule: DenseSpan.self, for: node)
     onVisitPost(rule: DocumentationParameters.self, for: node)
@@ -730,6 +732,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "argument-layout", rewrite: { ArgumentLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "attribute-own-line", rewrite: { AttributeOwnLine(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "attributed-declaration-spacing", rewrite: { AttributedDeclarationSpacing(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "closure-layout", rewrite: { ClosureLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "do-not-use-semicolons", rewrite: { DoNotUseSemicolons(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "file-scoped-declaration-privacy", rewrite: { FileScopedDeclarationPrivacy(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "final-newline", rewrite: { FinalNewline(context: $0).rewrite($1) }),

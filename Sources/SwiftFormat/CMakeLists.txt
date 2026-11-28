@@ -75,6 +75,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/ArgumentLayout.swift
   Rules/CaptureContext/AttributeOwnLine.swift
   Rules/CaptureContext/AttributedDeclarationSpacing.swift
+  Rules/CaptureContext/ClosureLayout.swift
   Rules/CaptureContext/CommentSpacing.swift
   Rules/CaptureContext/DenseSpan.swift
   Rules/CaptureContext/DocumentationParameters.swift

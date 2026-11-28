@@ -21,6 +21,7 @@ Here's the list of available rules:
 - [attributed-declaration-spacing](#attributed-declaration-spacing)
 - [avoid-retroactive-conformances](#avoid-retroactive-conformances)
 - [begin-documentation-comment-with-one-line-summary](#begin-documentation-comment-with-one-line-summary)
+- [closure-layout](#closure-layout)
 - [comment-spacing](#comment-spacing)
 - [dense-span](#dense-span)
 - [do-not-use-semicolons](#do-not-use-semicolons)
@@ -284,6 +285,39 @@ All documentation comments must begin with a one-line summary of the declaration
 Lint: If a comment does not begin with a single-line summary, a lint error is raised.
 
 `begin-documentation-comment-with-one-line-summary` is a linter-only rule.
+
+### closure-layout
+
+A line past the limit because of a single-line closure breaks inside the closure.
+
+```swift
+// ❌
+unpinnedTabs: Array(ids[4...]).enumerated().filter { !$0.offset.isMultiple(of: 2) }.map(\.element)
+
+// ✅
+unpinnedTabs: Array(ids[4...]).enumerated().filter {
+	!$0.offset.isMultiple(of: 2)
+}.map(\.element)
+```
+
+A closure whose braces are on one line around a body that spans lines (`{ a(); b(⏎…⏎)) }`)
+breaks the same way, whatever its length.
+
+The closure breaks after `{`, or after `in` when it has a signature; its statements go one per
+line, one level in, and `}` closes at the line's indentation. The outermost closure on the line
+breaks first, the leftmost of siblings, and the lines that leaves are measured again.
+
+A closure written as `{ $0` with its chain starting on the next line is the author's
+declarative-configuration shape: it isn't on one line, so it's left as it is.
+
+Left alone: closures in an argument other than the last of a one-line argument list (breaking
+one would break the list too, which is `argument-layout`'s to decide), in `if`, `guard` and
+`while` conditions, in one-line blocks of those statements (`else { return .run { … } }`), in
+string interpolations, and closures holding a comment or a multiline string literal.
+
+Format: Breaks the closure as above.
+
+`closure-layout` rule can format your code automatically.
 
 ### comment-spacing
 

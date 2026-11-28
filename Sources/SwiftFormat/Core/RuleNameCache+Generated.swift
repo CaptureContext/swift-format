@@ -26,6 +26,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(AttributedDeclarationSpacing.self): "attributed-declaration-spacing",
   ObjectIdentifier(AvoidRetroactiveConformances.self): "avoid-retroactive-conformances",
   ObjectIdentifier(BeginDocumentationCommentWithOneLineSummary.self): "begin-documentation-comment-with-one-line-summary",
+  ObjectIdentifier(ClosureLayout.self): "closure-layout",
   ObjectIdentifier(CommentSpacing.self): "comment-spacing",
   ObjectIdentifier(DenseSpan.self): "dense-span",
   ObjectIdentifier(DoNotUseSemicolons.self): "do-not-use-semicolons",

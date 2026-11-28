@@ -263,6 +263,29 @@ chain. With `argument-layout`, the guide's `#expect` shape comes out as:
 
 It moves 457 operators in arx-browser.
 
+## Closure layout
+
+`closure-layout`: a line past the preferred line limit because of a single-line closure breaks
+inside the closure, after `{`, or after `in` when it has a signature. Its statements go one per
+line, one level in, and `}` closes at the line's indentation. The outermost closure breaks first,
+the leftmost of siblings, and the lines that leaves are measured again. A closure whose braces are
+on one line around a body that spans lines (`{ a(); b(⏎…⏎)) }`) breaks the same way.
+
+```swift
+unpinnedTabs: Array(ids[4...]).enumerated().filter {
+	!$0.offset.isMultiple(of: 2)
+}.map(\.element)
+```
+
+A `{ $0` whose chain already starts on the next line is the author's declarative-configuration
+shape: it isn't on one line, so it stays. Closures are also left alone in an argument other than
+the last of a one-line argument list (that list is `argument-layout`'s), in `if`/`guard`/`while`
+conditions, in one-line blocks of those statements, in string interpolations, and when they hold
+a comment or a multiline string literal.
+
+In arx-browser it breaks 4,053 closures after the other rules. With every fork default, formatting
+arx-browser changes 2,058 files, and a second pass changes none.
+
 ## Switch layout
 
 Decided 2026-11-28. A switch is consistent: every body on its case line, or every body on the next
@@ -371,19 +394,6 @@ The same applies to `if` chains, which are lint-only today.
 
 Calls and function parameters are settled; see Argument layout. Generic parameter lists, closure
 types and read-only properties are not.
-
-### 3. Long lines with a closure
-
-Settled in outline, not built: when a line is past the limit because of a single-line closure,
-the closure breaks after `{` (after `in` when it has a signature), from the outermost closure in.
-A `{ $0` whose chain already starts on the next line is the author's declarative-configuration
-shape and stays.
-
-```swift
-unpinnedTabs: Array(ids[4...]).enumerated().filter {
-	!$0.offset.isMultiple(of: 2)
-}.map(\.element)
-```
 
 ### 4. Camel case
 
