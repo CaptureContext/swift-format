@@ -129,6 +129,38 @@ final class AttributedDeclarationSpacingTests: CaptureContextRuleTestCase {
 		)
 	}
 
+	/// From arx-browser: a statement next to an attributed local isn't a declaration, so the
+	/// author's grouping stays; a declaration after it is separated.
+	func testInACodeBlockOnlyDeclarationNeighboursCount() {
+		assertStyleFormatting(
+			AttributedDeclarationSpacing.self,
+			input: """
+				func signIn() {
+					state.status = .signingIn
+					@SharedReader(.installDate)
+					var installDate
+					guard installDate == nil else { return }
+					@Dependency(\\.uuid)
+					var uuid
+					1️⃣let identifier: UUID = uuid()
+				}
+				""",
+			expected: """
+				func signIn() {
+					state.status = .signingIn
+					@SharedReader(.installDate)
+					var installDate
+					guard installDate == nil else { return }
+					@Dependency(\\.uuid)
+					var uuid
+
+					let identifier: UUID = uuid()
+				}
+				""",
+			findings: [FindingSpec("1️⃣", message: after)]
+		)
+	}
+
 	func testPreferredShapesAreUnchanged() {
 		assertStyleUnchanged(
 			AttributedDeclarationSpacing.self,

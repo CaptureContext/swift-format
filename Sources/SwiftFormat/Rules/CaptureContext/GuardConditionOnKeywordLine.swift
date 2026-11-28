@@ -27,9 +27,10 @@ import SwiftSyntax
 /// else { return nil }
 /// ```
 ///
-/// Format: Moves the first condition below `guard`, indents every condition that starts a line
-/// one level in from `guard` (moving its continuation lines with it), and puts `else` on its own
-/// line at the guard's indentation when it shares the last condition's line. A guard whose
+/// Format: Gives every condition its own line one level in from `guard`, the first one included,
+/// moving each condition's continuation lines with it, and puts `else` on its own line at the
+/// guard's indentation when it shares the last condition's line. The guide page asks for exactly
+/// this: "`guard` stands alone and every condition starts on its own line". A guard whose
 /// conditions hold a multiline string literal, or that has a comment after `guard`, is reported
 /// but not moved.
 @_spi(Rules)
@@ -92,19 +93,37 @@ private final class GuardConditionOnKeywordLineCollector: SyntaxVisitor {
 		let guardIndentation: String = node.guardKeyword.lineIndentation
 		let conditionIndentation: String = guardIndentation + rule.context.indentationUnit
 
-		// The first condition moves below `guard`, and its own continuation lines move one level in.
 		edits.setTrailingTrivia(node.guardKeyword.trailingTrivia.withoutTrailingWhitespace, of: node.guardKeyword)
-		edits.setLeadingTrivia(Trivia(pieces: [.newlines(1)] + Trivia(indentation: conditionIndentation).pieces), of: firstToken)
-		edits.shiftContinuationLines(of: first, from: guardIndentation, to: conditionIndentation)
 
-		for condition in conditions.dropFirst() {
+		for condition in conditions {
 			guard
 				let start = condition.firstToken(viewMode: .sourceAccurate),
-				let indentation = start.leadingTrivia.indentationAfterLastNewline
+				let previous = start.previousToken(viewMode: .sourceAccurate)
 			else { continue }
 
-			edits.setIndentation(conditionIndentation, of: start)
-			edits.shiftContinuationLines(of: condition, from: indentation, to: conditionIndentation)
+			if let indentation = start.leadingTrivia.indentationAfterLastNewline {
+				// A condition that starts a line moves with its continuation lines.
+				edits.setIndentation(conditionIndentation, of: start)
+				edits.shiftContinuationLines(of: condition, from: indentation, to: conditionIndentation)
+				continue
+			}
+
+			// A condition that shares a line, the first one included, gets a line of its own. Its
+			// continuation lines were laid out against some other line, so the shallowest of them,
+			// usually the closing bracket, comes to the condition's indentation and the rest keep
+			// their place relative to it.
+			guard !edits.trailingTrivia(of: previous).hasAnyComments else { continue }
+
+			edits.setTrailingTrivia(edits.trailingTrivia(of: previous).withoutTrailingWhitespace, of: previous)
+			edits.setLeadingTrivia(Trivia(pieces: [.newlines(1)] + Trivia(indentation: conditionIndentation).pieces), of: start)
+
+			let continuation: [String] = condition.tokens(viewMode: .sourceAccurate)
+				.dropFirst()
+				.compactMap { $0.leadingTrivia.indentationAfterLastNewline }
+
+			if let shallowest = continuation.min(by: { $0.count < $1.count }) {
+				edits.shiftContinuationLines(of: condition, from: shallowest, to: conditionIndentation)
+			}
 		}
 
 		// `else` closes the list at the guard's indentation.

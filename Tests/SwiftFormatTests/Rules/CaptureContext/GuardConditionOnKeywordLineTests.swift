@@ -121,6 +121,73 @@ final class GuardConditionOnKeywordLineTests: CaptureContextRuleTestCase {
 		)
 	}
 
+	func testEveryConditionGetsItsOwnLine() {
+		assertStyleFormatting(
+			GuardConditionOnKeywordLine.self,
+			input: """
+				func image() -> Data? {
+					1️⃣guard let bitmap = NSBitmapImageRep(
+						bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height
+					), let pixels = bitmap.bitmapData
+					else { return nil }
+
+					2️⃣guard ownership.isCurrent, let view,
+						!view.isHiddenOrHasHiddenAncestor, isEnabled()
+					else { return nil }
+				}
+				""",
+			expected: """
+				func image() -> Data? {
+					guard
+						let bitmap = NSBitmapImageRep(
+							bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height
+						),
+						let pixels = bitmap.bitmapData
+					else { return nil }
+
+					guard
+						ownership.isCurrent,
+						let view,
+						!view.isHiddenOrHasHiddenAncestor,
+						isEnabled()
+					else { return nil }
+				}
+				""",
+			findings: [
+				FindingSpec("1️⃣", message: message),
+				FindingSpec("2️⃣", message: message),
+			]
+		)
+	}
+
+	/// From arx-browser: the closure was indented against the list, not against `guard`, so its
+	/// lines keep their place once the condition moves.
+	func testAClosureIndentedAgainstTheListKeepsItsPlace() {
+		assertStyleFormatting(
+			GuardConditionOnKeywordLine.self,
+			input: """
+				func reset() -> Bool {
+					1️⃣guard windows.allSatisfy({ window in
+							window.isIdle
+						}),
+						peeks.isEmpty
+					else { return false }
+				}
+				""",
+			expected: """
+				func reset() -> Bool {
+					guard
+						windows.allSatisfy({ window in
+							window.isIdle
+						}),
+						peeks.isEmpty
+					else { return false }
+				}
+				""",
+			findings: [FindingSpec("1️⃣", message: message)]
+		)
+	}
+
 	func testPreferredShapesAreUnchanged() {
 		assertStyleUnchanged(
 			GuardConditionOnKeywordLine.self,

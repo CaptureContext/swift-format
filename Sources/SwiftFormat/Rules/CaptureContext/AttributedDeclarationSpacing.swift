@@ -26,7 +26,10 @@ import SwiftSyntax
 /// ```
 ///
 /// `@testable import` is an import, grouped with the others, not an attributed declaration. The
-/// blank line goes above a declaration's comments, which belong to it.
+/// blank line goes above a declaration's comments, which belong to it. In a code block, only
+/// declaration neighbours count: the StyleChecker also reported a statement right after an
+/// attributed local, which its own message ("A declaration after…") and the guide ("adjacent
+/// declarations") don't ask for.
 ///
 /// Format: Opens a blank line above the declaration and its comments. A declaration that shares a
 /// line with the previous one is reported but not moved.
@@ -97,13 +100,18 @@ private final class AttributedDeclarationSpacingCollector: SyntaxVisitor {
 		for (index, declaration) in declarations.enumerated() where Self.hasAttributes(declaration) {
 			let firstLine: Int = file.firstLineIncludingComments(of: items[index])
 
-			if index > 0, !file.isBlank(line: firstLine - 1) {
+			if index > 0, declarations[index - 1].is(DeclSyntax.self), !file.isBlank(line: firstLine - 1) {
 				separate(index, message: "An attributed declaration needs a blank line before it.")
 			}
 
-			// A following attributed declaration reports its own missing line.
+			// A following attributed declaration reports its own missing line. In a code block, the
+			// neighbours that count are declarations, as the guide and the message say; a statement
+			// after an attributed local keeps the author's grouping.
 			let nextIndex: Int = index + 1
-			guard declarations.indices.contains(nextIndex), !Self.hasAttributes(declarations[nextIndex])
+			guard
+				declarations.indices.contains(nextIndex),
+				declarations[nextIndex].is(DeclSyntax.self),
+				!Self.hasAttributes(declarations[nextIndex])
 			else { continue }
 
 			if !file.isBlank(line: file.firstLineIncludingComments(of: items[nextIndex]) - 1) {
