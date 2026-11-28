@@ -30,7 +30,9 @@ import SwiftSyntax
 /// }
 /// ```
 ///
-/// "Much longer" is measured: more than the condition's length plus 16 characters.
+/// "Much longer" is measured: more than the condition's length plus 16 characters. The measure
+/// only chooses between the two-line and the block shape: a guard written on one line stays on it
+/// while it fits the preferred line limit (`guard let value else { throw ProcessError.nilValue }`).
 ///
 /// Format: Puts each statement on its own line one level in, without semicolons, and moves a
 /// comment after the closing brace into the block. When `else` is on its own line under a condition
@@ -61,7 +63,11 @@ private final class GuardComplexElseBlockCollector: SyntaxVisitor {
 
 	override func visit(_ node: GuardStmtSyntax) -> SyntaxVisitorContinueKind {
 		let shape: GuardShape = .init(node, measure: rule.context.lineMeasure)
-		let statementTooLong: Bool = shape.statementLength.map { $0 > shape.conditionLength + GuardShape.elseAllowance } ?? false
+		// The +16 measure only chooses between the two-line and the block shape: a guard written on
+		// one line that fits stays on it.
+		let isOneLineThatFits: Bool = !shape.elseStartsLine && shape.fitsOneLine
+		let statementTooLong: Bool = !isOneLineThatFits
+		&& shape.statementLength.map { $0 > shape.conditionLength + GuardShape.elseAllowance } ?? false
 		let needsBlock: Bool = node.body.statements.count > 1
 		|| shape.bodyHasComment
 		|| shape.trailingComment

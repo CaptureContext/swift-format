@@ -69,7 +69,25 @@ final class GuardLayoutTests: CaptureContextRuleTestCase {
 			guard example
 			else { return someLongerElseStatement() }
 			""", expected)
-		assertGuards("guard example else { return someLongerElseStatement() }", expected)
+	}
+
+	/// The +16 measure only picks between two lines and a block: a one-line guard that fits the
+	/// line stays. From golden-path.md.
+	func testAOneLineGuardThatFitsStays() {
+		assertUnchanged("guard example else { return someLongerElseStatement() }")
+		assertUnchanged("guard let value else { throw ProcessError.nilValue }")
+		assertUnchanged("guard let self else { throw LocalError.somthingUnexpectedHappened }")
+	}
+
+	/// Past the line, a one-line guard is measured: a long `else` statement gets a block.
+	func testAOneLineGuardPastTheLineWithALongStatementGetsABlock() {
+		assertGuards("""
+			guard let self else { throw LocalError.somethingUnexpectedHappenedWhileLoadingTheSelectedProfile }
+			""", """
+			guard let self else {
+				throw LocalError.somethingUnexpectedHappenedWhileLoadingTheSelectedProfile
+			}
+			""")
 	}
 
 	func testAShortBlockJoinsOntoTheElseLine() {
