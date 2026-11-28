@@ -67,14 +67,14 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | comment-spacing | lint | `comment-spacing` |
 | dense-span | lint | `dense-span` |
 | documentation-parameters | lint | `documentation-parameters` |
-| explicit-property-type | lint | `explicit-property-type` |
-| function-declarations | format | `function-declarations` (measured), `argument-alignment` (Objective-C shape) |
+| explicit-property-type | lint | `explicit-property-type`: properties without a type; locals only when set from a literal (a ternary, a variable, a member or a call may infer) |
+| function-declarations | format | `function-declarations`: two or more parameters one per line, except up to three with one-to-three-character names; `argument-alignment` (Objective-C shape) |
 | if-chain-separation | lint | `if-chain-separation` |
 | if-expression-assignment | lint | `if-expression-assignment` |
 | if-multiline-conditions | lint | `if-multiline-conditions` |
 | naming | lint, partly | `acronym-case`, `prefer-lower-camel-case`, `type-names-should-be-capitalized`; warnings only, at declarations only |
 | tab-indentation | format, partly | `tab-indentation` (converts when a file's level width is clear), `trailing-whitespace`, `final-newline` |
-| ternary-nesting | lint | `ternary-nesting` |
+| ternary-nesting | lint | `ternary-nesting`: an unparenthesized nested ternary, and three levels with or without parentheses |
 | closure-attribute-order | format | `closure-attribute-order`: reorders type attributes, which means nothing to the compiler |
 | closure-types | not started | layout of long closure types, like function-declarations; a later autofix |
 | error-reporting | lint | `error-reporting`: a dropped `try?`, an empty `catch`, a `catch` that only prints; warning, since `withErrorReporting` is a dependency |
@@ -82,7 +82,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | explicit-self | not started | warning candidate for initializer assignments; members next to `super` need name resolution |
 | extension-generic-constraints | format | `extension-generic-constraints`: `extension [Tab]` → `extension Array where Element == Tab` |
 | function-references | not started | warning candidate (a closure that only forwards its parameters); the rewrite changes overload resolution |
-| generic-declarations | not started | layout of generic lists and `where` clauses; a later autofix |
+| generic-declarations | format, partly | `generic-declarations`: a list of plain names past the measure (names + longest name > 8) or the line limit gets a line per name; constrained lists and `where` clauses are not started |
 | golden-path | not supported | restructuring control flow depends on what the code does; upstream `UseEarlyExits` is off |
 | guard-groups | not supported | logical grouping |
 | inlinable-public-api | not started | warning candidate, opt-in: only general-purpose packages want it |
@@ -97,7 +97,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | type-on-the-left | format | `type-on-the-left`: `T(…)`/`T.member` after `: T` becomes `.init(…)`/`.member`; without an annotation, `explicit-property-type` reports |
 | weak-captures | lint, partly | `weak-captures`: `self?.` in two or more statements; whether a closure should capture weakly needs types |
 
-26 format (2 partly), 14 lint (3 partly), 7 not started, 2 not supported.
+27 format (3 partly), 14 lint (3 partly), 6 not started, 2 not supported.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,
@@ -268,17 +268,31 @@ Decided 2026-11-28, for calls (`argument-layout`) and function and initializer p
 (`function-declarations`). Both only break lists; a list written one element per line stays so.
 
 - **Calls and macros** (`#expect(…)`): three or more arguments with a label go one per line.
-  Two labeled arguments on one line are a warning only: the author judges their weight and breaks
-  them by hand, or silences the warning with `// format:disable:next argument-layout` (or
-  `// swift-format-ignore: argument-layout`) above the statement. Otherwise the call, measured from its name (`decode` in
+  Two labeled arguments on one line are never moved for their labels, only a warning: the author
+  judges their weight and breaks them by hand, or silences the warning with
+  `// format:disable:next argument-layout` (or `// swift-format-ignore: argument-layout`) above
+  the statement. The `inline-labeled-arguments` parameter (1 by default) is how many labeled
+  arguments a call keeps on one line without the warning; 2 turns it off, for a project in
+  `ruleParameters` or for a file or region with `// format:adjust argument-layout
+  inline-labeled-arguments:2`. Past the line limit the call still breaks. Otherwise the call, measured from its name (`decode` in
   `JSONDecoder().decode(…)`, a macro's `#`) through `)`, has to fit the preferred line limit,
   scaled for the argument count: all of it for one argument, half of it for ten or more. A
   trailing closure, and a closure written as the last argument, is neither counted nor measured.
   An argument that spans lines with more arguments after it breaks the list, as does a breaking
   call among other arguments. Length breaks go from the outermost call in, so an inner call is
   measured on the line it moves to. Calls in string interpolations are left alone.
-- **Parameters**: three or more, or two that both have labels, go one per line. Otherwise the
-  signature through its return type has to fit the scaled limit.
+- **Parameters**: two or more go one per line, even when the signature fits. One parameter stays
+  when the signature through its return type fits the limit. The exception, from the guide page:
+  at most three parameters whose internal names have one to three characters, when the signature
+  fits (`(_ a: Int, _ b: Int)` and `(lhs: Self, rhs: Self)` stay, `(title: String, count: Int)`
+  breaks); it is the `hasShortParameterNames` predicate in `FunctionDeclarations.swift`.
+- **Generic parameters** (`generic-declarations`): a list of plain names stays as written while
+  the number of names plus the longest name's length is at most 8 (`<A, B, C>` 4, `<Arg1, Arg2>`
+  6) and its line fits; past that, one name per line and `>` on its own line. A list with a
+  constraint is left alone.
+- **Attributes**: `@available(…)` and other attribute arguments aren't calls, so no layout rule
+  touches them: `@available(macOS 15, *)` on one line, and `@available(⏎ *, deprecated,⏎
+  message: …⏎)` with its first two arguments sharing a line, both stay.
 - **Hugging**: when a call's only argument is a call that breaks, the outer call stays open on its
   line, `outer(inner(` … `))`. At most two calls open on a line; a third breaks.
   `nested-call-hugging` hugs a lone call written a level deeper (the innermost pair of a chain)
@@ -294,6 +308,12 @@ someFunctionCall(anotherCall(
 	arg1: "first-argument",
 	arg2: "second-argument"
 ))
+```
+
+Rule parameters are set in the configuration, or by `format:adjust` comments (see Format comments):
+
+```json
+{ "ruleParameters": { "argument-layout": { "inline-labeled-arguments": 2 } } }
 ```
 
 The line limit is configurable:
@@ -383,15 +403,35 @@ in its file.
 | `// format:disable <rules>` | removes the rules from the active set |
 | `// format:enable <rules>` | adds them, even rules the configuration leaves off |
 | `// format:stash <rules>` | moves the active ones among them to the stash, as one entry |
-| `// format:restore <rules>` | brings back the stashed ones among them; others are left alone |
-| `// format:restore last` | brings back what the last `stash` took |
+| `// format:restore <rules>` | brings back the stashed ones among them, and undoes their adjustments; others are left alone |
+| `// format:restore last` | undoes the last `stash` or `adjust` |
+| `// format:adjust <rule> <key>:<value>` | sets a rule parameter from here on, as one stash entry; `<key>:default` goes back to the configured value |
 | `// format:disable:next <rules>`, `:this`, `:previous` | off for one statement |
 | `// format:enable:next <rules>`, `:this`, `:previous` | on for one statement |
+| `// format:stash:next`, `// format:restore:next`, `// format:adjust:next …` | the same, for one statement: the active rules off, the stashed ones on, the parameter set |
+| `// format:disable:next:3 <rules>`, `:previous:3` | any scoped command, for the statements on the next or previous three lines |
 
 `<rules>` are names separated by spaces or commas, or the keywords `all` (every rule),
 `configured` (the rules the configuration turns on) and `active` (the rules on at that point).
 Without rules, `disable` and `enable` mean `all`, `stash` means `active`, and `restore` means
-`last`. `disable` and `enable` are stateless; only the stash remembers.
+`last`. `disable` and `enable` are stateless; only the stash remembers. `enable` doesn't touch
+parameters: an adjustment holds until a `restore` undoes it or the file ends.
+
+`adjust` takes a rule name and its `key:value` pairs, and can name more rules after them:
+`// format:adjust argument-layout inline-labeled-arguments:2`. A scoped `adjust` changes nothing
+after its lines. A count counts lines, blank ones included, and each covers the statement that
+starts on it.
+
+```swift
+// format:adjust argument-layout inline-labeled-arguments:2
+let title: Text = Text(name).font(.system(size: 12, weight: .bold))
+let shadow: NSColor = NSColor(white: 0, alpha: 0.5)
+// format:restore last
+
+// format:disable:next:2 argument-layout
+let header: Font = .system(size: 17, weight: .semibold)
+let footer: Font = .system(size: 11, weight: .regular)
+```
 
 ```swift
 // format:stash trailing-operator ternary-indentation
