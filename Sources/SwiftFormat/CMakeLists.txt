@@ -74,6 +74,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/DenseSpan.swift
   Rules/CaptureContext/DocumentationParameters.swift
   Rules/CaptureContext/ExplicitPropertyType.swift
+  Rules/CaptureContext/FinalNewline.swift
   Rules/CaptureContext/GuardConditionOnKeywordLine.swift
   Rules/CaptureContext/GuardSplitElseBlock.swift
   Rules/CaptureContext/GuardTrivialElseBlock.swift
@@ -92,6 +93,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/TernaryIndentation.swift
   Rules/CaptureContext/TernaryNesting.swift
   Rules/CaptureContext/TrailingOperator.swift
+  Rules/CaptureContext/TrailingWhitespace.swift
   Rules/DoNotUseSemicolons.swift
   Rules/DontRepeatTypeInStaticProperties.swift
   Rules/FileScopedDeclarationPrivacy.swift
