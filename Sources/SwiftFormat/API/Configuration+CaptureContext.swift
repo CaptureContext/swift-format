@@ -53,7 +53,7 @@ extension Configuration {
 		"OneCasePerLine": (false, "not in the guide"),
 		"OneVariableDeclarationPerLine": (false, "not in the guide"),
 		"OnlyOneTrailingClosureArgument": (false, "not in the guide"),
-		"OrderedImports": (false, "not in the guide"),
+		"OrderedImports": (false, "conflicts with attribute-own-line's example, which interleaves `@testable import` with the others"),
 		"ReplaceForEachWithForLoop": (false, "not in the guide"),
 		"ReturnVoidInsteadOfEmptyTuple": (false, "not in the guide"),
 		"UseExplicitNilCheckInConditions": (false, "not in the guide"),
