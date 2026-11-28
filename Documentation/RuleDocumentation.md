@@ -16,6 +16,7 @@ Here's the list of available rules:
 - [always-use-lower-camel-case](#always-use-lower-camel-case)
 - [ambiguous-trailing-closure-overload](#ambiguous-trailing-closure-overload)
 - [argument-alignment](#argument-alignment)
+- [argument-layout](#argument-layout)
 - [attribute-own-line](#attribute-own-line)
 - [attributed-declaration-spacing](#attributed-declaration-spacing)
 - [avoid-retroactive-conformances](#avoid-retroactive-conformances)
@@ -29,6 +30,7 @@ Here's the list of available rules:
 - [file-scoped-declaration-privacy](#file-scoped-declaration-privacy)
 - [final-newline](#final-newline)
 - [fully-indirect-enum](#fully-indirect-enum)
+- [function-declarations](#function-declarations)
 - [group-numeric-literals](#group-numeric-literals)
 - [guard-complex-else-block](#guard-complex-else-block)
 - [guard-condition-on-keyword-line](#guard-condition-on-keyword-line)
@@ -41,6 +43,7 @@ Here's the list of available rules:
 - [if-multiline-conditions](#if-multiline-conditions)
 - [legacy-reduce-into](#legacy-reduce-into)
 - [legacy-view-store](#legacy-view-store)
+- [nested-call-hugging](#nested-call-hugging)
 - [never-force-unwrap](#never-force-unwrap)
 - [never-use-force-try](#never-use-force-try)
 - [never-use-implicitly-unwrapped-optionals](#never-use-implicitly-unwrapped-optionals)
@@ -154,14 +157,60 @@ calls, Objective-C-style alignment).
 
 ```swift
 // ❌
-someFunction(arg1: 0
+someFunction(arg1: 0,
 	arg2: 1)
+
+// ✅
+someFunction(
+	arg1: 0,
+	arg2: 1
+)
 ```
 
-Lint: Reports the opening parenthesis. Whether the list goes on one line or one per line
-depends on its visual weight, which the guide leaves to judgement.
+Format: The author already broke the list, so every element gets its own line one level in,
+and `)` its own line. A list holding a comment or a multiline string literal is reported but not
+moved. Whether an inline list should break is `argument-layout`'s and
+`function-declarations`'.
 
-`argument-alignment` is a linter-only rule.
+`argument-alignment` rule can format your code automatically.
+
+### argument-layout
+
+A call's arguments go on one line when the call is short and light, and one per line when
+labels or length carry weight.
+
+Guide: argument-alignment, nested-call-hugging (swift-style calls-and-operators › Function
+calls).
+
+```swift
+someFunctionCall(0) // ✅
+someFunctionCall(argument: 0) // ✅
+sum(0, 1) // ✅
+someFunctionCall(0, arg2: 0) {} // ✅ one of two arguments is unlabeled
+someFunctionCall(arg1: 0, arg2: 0) // ❌
+
+// ✅
+someFunctionCall(anotherCall(
+	arg1: "first-argument",
+	arg2: "second-argument"
+))
+```
+
+Measured, for a call whose arguments are all on the line of `(`:
+- Two or more arguments that are all labeled, or three or more with a label, go one per line.
+- Otherwise the line, up to `)`, must fit the preferred line limit scaled for the argument
+  count: all of it for one argument, half of it for ten or more.
+- An argument that spans lines with more arguments after it breaks the list too.
+A trailing closure, and a closure written as the last argument, is neither counted nor
+measured. A call already written one argument per line stays so: the rule never joins lines.
+
+When the only argument is a call that breaks, the outer call stays open on its line and the
+pair closes with `))`. At most two calls open on a line: a third breaks.
+
+Format: Gives each argument its own line one level in, and `)` its own line. A call holding a
+comment or a multiline string literal is reported but not moved.
+
+`argument-layout` rule can format your code automatically.
 
 ### attribute-own-line
 
@@ -369,6 +418,35 @@ Format: Enums where all cases are `indirect` will be rewritten such that the enu
         `indirect`, and each case is not.
 
 `fully-indirect-enum` rule can format your code automatically.
+
+### function-declarations
+
+A function's parameters go on one line when the signature is short and light, and one per
+line otherwise.
+
+Guide: function-declarations (swift-style declarations › Functions).
+
+```swift
+internal func select(_ tab: Tab) {} // ✅
+internal func sum(_ a: Int, _ b: Int) -> Int { a + b } // ✅
+
+// ✅
+internal func sendRequest(
+	_ request: URLRequest,
+	using session: URLSession
+) async throws -> (Data, Response) {
+```
+
+Measured, for a function or initializer whose parameters are all on the line of `(`:
+- Three or more parameters, or two that both have labels, go one per line.
+- Otherwise the signature, from the start of its line through the return type, must fit the
+  preferred line limit scaled for the parameter count.
+A signature already written one parameter per line stays so.
+
+Format: Gives each parameter its own line one level in, and `)` its own line, with the effects
+and return type after it.
+
+`function-declarations` rule can format your code automatically.
 
 ### group-numeric-literals
 
@@ -612,6 +690,35 @@ Source: swift-composable-architecture (SwiftUI). Project-specific, so opt-in.
 Lint: Reports each `ViewStore` or `WithViewStore` identifier.
 
 `legacy-view-store` is a linter-only rule.
+
+### nested-call-hugging
+
+A call whose only argument is a broken call opens both on one line.
+
+Guide: nested-call-hugging (swift-style calls-and-operators › Function calls).
+
+```swift
+// ⚠️
+someFunctionCall(
+	anotherCall(
+		arg1: "first-argument",
+		arg2: "second-argument"
+	)
+)
+
+// ✅
+someFunctionCall(anotherCall(
+	arg1: "first-argument",
+	arg2: "second-argument"
+))
+```
+
+Only when the inner call is the outer call's single argument, a trailing closure aside.
+
+Lint: Reports the outer call. The wrapped shape is allowed, only not preferred, so it isn't
+rewritten; `argument-layout` hugs the calls it breaks itself.
+
+`nested-call-hugging` is a linter-only rule.
 
 ### never-force-unwrap
 

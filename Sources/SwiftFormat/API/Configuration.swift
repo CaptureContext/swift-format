@@ -51,6 +51,7 @@ public struct Configuration: Codable, Equatable {
     case indentBlankLines
     case usePrettyPrinter
     case rulePriorities
+    case preferredLineLimit
     case orderedImports
     case swiftTestingNamingConventions
   }
@@ -324,6 +325,10 @@ public struct Configuration: Codable, Equatable {
   /// order of their names. Lint rules don't depend on order.
   public var rulePriorities: [String: Int]
 
+  /// The line lengths CaptureContext layout rules weigh shapes against. They are a reference for
+  /// decisions such as when arguments go on their own lines, not a limit code must fit in.
+  public var preferredLineLimit: PreferredLineLimit
+
   /// Configuration for the `OrderedImports` rule.
   public var orderedImports: OrderedImportsConfiguration
 
@@ -493,6 +498,13 @@ public struct Configuration: Codable, Equatable {
       )
       ?? defaults.rulePriorities
 
+    self.preferredLineLimit =
+      try container.decodeIfPresent(
+        PreferredLineLimit.self,
+        forKey: .preferredLineLimit
+      )
+      ?? defaults.preferredLineLimit
+
     self.orderedImports =
       try container.decodeIfPresent(
         OrderedImportsConfiguration.self,
@@ -554,6 +566,7 @@ public struct Configuration: Codable, Equatable {
     try container.encode(indentBlankLines, forKey: .indentBlankLines)
     try container.encode(usePrettyPrinter, forKey: .usePrettyPrinter)
     try container.encode(rulePriorities, forKey: .rulePriorities)
+    try container.encode(preferredLineLimit, forKey: .preferredLineLimit)
     try container.encode(orderedImports, forKey: .orderedImports)
     try container.encode(swiftTestingNamingConventions, forKey: .swiftTestingNamingConventions)
     try container.encode(rules, forKey: .rules)

@@ -60,7 +60,7 @@ private final class GuardComplexElseBlockCollector: SyntaxVisitor {
 	}
 
 	override func visit(_ node: GuardStmtSyntax) -> SyntaxVisitorContinueKind {
-		let shape: GuardShape = .init(node)
+		let shape: GuardShape = .init(node, measure: rule.context.lineMeasure)
 		let statementTooLong: Bool = shape.statementLength.map { $0 > shape.conditionLength + GuardShape.elseAllowance } ?? false
 		let needsBlock: Bool = node.body.statements.count > 1
 		|| shape.bodyHasComment

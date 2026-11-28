@@ -46,12 +46,12 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | type-sugar | format | `UseShorthandTypeNames` (upstream) |
 | read-only-properties | format, partly | `UseSingleLinePropertyGetter` (upstream) omits `get`; one line or expanded is not decided |
 | comments | format, partly | `UseTripleSlashForDocumentationComments` and `NoBlockComments` (upstream); "why, not what" is not checkable |
-| argument-alignment | lint | `argument-alignment` |
+| argument-alignment | format | `argument-alignment` (Objective-C shape), `argument-layout` (measured) |
 | comment-spacing | lint | `comment-spacing` |
 | dense-span | lint | `dense-span` |
 | documentation-parameters | lint | `documentation-parameters` |
 | explicit-property-type | lint | `explicit-property-type` |
-| function-declarations | lint, partly | `argument-alignment` covers the Objective-C-style shape only |
+| function-declarations | format | `function-declarations` (measured), `argument-alignment` (Objective-C shape) |
 | if-chain-separation | lint | `if-chain-separation` |
 | if-expression-assignment | lint | `if-expression-assignment` |
 | if-multiline-conditions | lint | `if-multiline-conditions` |
@@ -70,7 +70,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | guard-groups | not started | |
 | inlinable-public-api | not started | |
 | modifier-order | not started | |
-| nested-call-hugging | not started | |
+| nested-call-hugging | format, partly | `argument-layout` hugs the calls it breaks; `nested-call-hugging` warns on wrapped lone calls |
 | responsibility-names | not started | |
 | spi-internals | not started | |
 | struct-initializers | not started | |
@@ -80,7 +80,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | type-on-the-left | not started | |
 | weak-captures | not started | |
 
-16 format (3 partly), 12 lint (3 partly; tab-indentation's whitespace parts also format), 21 not started.
+19 format (4 partly), 10 lint (2 partly; tab-indentation's whitespace parts also format), 20 not started.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,
@@ -202,6 +202,47 @@ In arx-browser the guard rules report 1,597 guards in 535 files:
 | guard-condition-on-keyword-line | 6 | |
 | guard-split-else-block | 3 | |
 
+## Argument layout
+
+Decided 2026-11-28, for calls (`argument-layout`) and function and initializer parameters
+(`function-declarations`). Both only break lists; a list written one element per line stays so.
+
+- **Calls**: two or more arguments that are all labeled, or three or more with a label, go one per
+  line. Otherwise the line up to `)` has to fit the preferred line limit, scaled for the argument
+  count: all of it for one argument, half of it for ten or more. A trailing closure, and a closure
+  written as the last argument, is neither counted nor measured. A closure that opens on the
+  call's line is measured as its own line. An argument that spans lines with more arguments after
+  it breaks the list, as does a breaking call among other arguments.
+- **Parameters**: three or more, or two that both have labels, go one per line. Otherwise the
+  signature through its return type has to fit the scaled limit.
+- **Hugging**: when a call's only argument is a call that breaks, the outer call stays open on its
+  line, `outer(inner(` … `))`. At most two calls open on a line; a third breaks. A lone call
+  wrapped a level deeper is a `nested-call-hugging` warning, not rewritten.
+- `argument-alignment` breaks the Objective-C shape (`f(a: 0,⏎ b: 1)`) for calls and parameters.
+
+```swift
+someFunctionCall(0, arg2: 0) {} // one of two arguments is unlabeled
+sum(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10) { result in print($0) } // 39 of 40
+
+someFunctionCall(anotherCall(
+	arg1: "first-argument",
+	arg2: "second-argument"
+))
+```
+
+The line limit is configurable:
+
+```json
+{ "preferredLineLimit": { "local": 80, "global": 120 } }
+```
+
+`local` counts from the line's first character, `global` (off by default) counts indentation at the
+tab width; a shape fits when it is within both. Guards use the same limit.
+
+In arx-browser the rules would break 42,758 calls in 2,045 files and 1,115 signatures; about
+25,400 calls by their labels (15,141 with two labeled arguments), the rest by length or because a
+call inside them breaks. `nested-call-hugging` warns on 233 calls.
+
 ## Switch layout
 
 Decided 2026-11-28. A switch is consistent: every body on its case line, or every body on the next
@@ -306,38 +347,10 @@ Options:
 
 The same applies to `if` chains, which are lint-only today.
 
-### 2. One line or one per line for lists
+### 2. One line or one per line for the remaining lists
 
-Pages: argument-alignment, function-declarations, generic-declarations, closure-types,
-nested-call-hugging, read-only-properties.
-
-```swift
-print(sum(2, 2)) // ✅ compact
-super.viewDidAppear(animated: animated) // ✅ one labeled argument
-func sum(_ a: Int, _ b: Int) -> Int { a + b } // ✅ "trivial", inline
-func sendRequest(
-	_ request: URLRequest,
-	using session: URLSession
-) async throws -> (Data, Response) // ✅ "must declare each arg on a new line"
-let cardView: CardView = .init(
-	model: cardModel,
-	style: cardStyle
-) // ✅ labels carry weight
-```
-
-What the fork does: reports only the Objective-C-style shape (`f(a: 0,\n\tb: 1)`) and formats
-nothing.
-
-Options:
-- (a) Fix the Objective-C shape by expanding it: the author already broke the line, so every
-  argument gets its own line. No threshold needed, and it would fix all 45 arx-browser
-  findings, since the rule reports only that shape.
-- (b) A count: two or more labeled arguments or parameters go one per line, unless every argument
-  is unlabeled (`sum(2, 2)`).
-- (c) A column limit for the joined form.
-
-For read-only properties, `UseSingleLinePropertyGetter` removes `get` only; whether
-`var diameter: Double { radius * 2 }` stays on one line is the same question.
+Calls and function parameters are settled; see Argument layout. Generic parameter lists, closure
+types and read-only properties are not.
 
 ### 3. Leading operators around a multiline group
 

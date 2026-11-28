@@ -53,7 +53,7 @@ private final class GuardTrivialElseBlockCollector: SyntaxVisitor {
 	}
 
 	override func visit(_ node: GuardStmtSyntax) -> SyntaxVisitorContinueKind {
-		let shape: GuardShape = .init(node)
+		let shape: GuardShape = .init(node, measure: rule.context.lineMeasure)
 		let isSplitElse: Bool = shape.conditionsShareGuardLine && shape.elseStartsLine
 
 		guard

@@ -13,13 +13,14 @@ import SwiftSyntax
 
 /// How a guard is laid out, and which layout its lengths call for.
 ///
-/// - A guard is one line when `guard … else { … }`, counted from `guard` without indentation, fits
-///   in ``oneLineLimit`` characters.
+/// - A guard is one line when `guard … else { … }`, counted from `guard`, fits the preferred line
+///   limit (80 characters without indentation by default).
 /// - A single-statement `else` stays on one line when the statement is at most the condition's
 ///   length plus ``elseAllowance``. Longer statements, several statements and comments get a block.
 internal struct GuardShape {
-	/// The longest one-line guard, from `guard` to the closing brace.
-	internal static let oneLineLimit: Int = 80
+	/// The line limit a one-line guard, from `guard` to the closing brace, has to fit: the
+	/// configured preferred line limit (80 characters without indentation by default).
+	internal let measure: LineMeasure
 
 	/// How much longer than the condition a single `else` statement may be and stay on one line.
 	internal static let elseAllowance: Int = 16
@@ -48,8 +49,12 @@ internal struct GuardShape {
 	/// A comment after the closing brace, on its line.
 	internal let trailingComment: Bool
 
-	internal init(_ node: GuardStmtSyntax) {
+	internal init(
+		_ node: GuardStmtSyntax,
+		measure: LineMeasure
+	) {
 		self.node = node
+		self.measure = measure
 
 		let conditionTokens: [TokenSyntax] = Array(node.conditions.tokens(viewMode: .sourceAccurate))
 		self.conditionsShareGuardLine = conditionTokens.first.map { !$0.leadingTrivia.hasNewline } ?? false
@@ -104,7 +109,7 @@ internal struct GuardShape {
 	internal var fitsOneLine: Bool {
 		guard conditionsOnOneLine, let statementLength else { return false }
 		// "guard " + conditions + " else { " + statement + " }"
-		return 6 + conditionLength + 8 + statementLength + 2 <= Self.oneLineLimit
+		return measure.fits(length: 6 + conditionLength + 8 + statementLength + 2, indentation: indentation)
 	}
 
 	/// The indentation of the guard's line, which `else` takes when it starts a line.

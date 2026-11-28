@@ -22,6 +22,7 @@ add_library(SwiftFormat
   API/SwiftLinter.swift
   CaptureContext/GuardShape.swift
   CaptureContext/LayoutEdits.swift
+  CaptureContext/ListLayout.swift
   CaptureContext/SourceLines.swift
   Core/Attributes+Convenience.swift
   Core/Context.swift
@@ -71,6 +72,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/ActionDomains.swift
   Rules/CaptureContext/ArchitectureSupport.swift
   Rules/CaptureContext/ArgumentAlignment.swift
+  Rules/CaptureContext/ArgumentLayout.swift
   Rules/CaptureContext/AttributeOwnLine.swift
   Rules/CaptureContext/AttributedDeclarationSpacing.swift
   Rules/CaptureContext/CommentSpacing.swift
@@ -78,6 +80,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/DocumentationParameters.swift
   Rules/CaptureContext/ExplicitPropertyType.swift
   Rules/CaptureContext/FinalNewline.swift
+  Rules/CaptureContext/FunctionDeclarations.swift
   Rules/CaptureContext/GuardComplexElseBlock.swift
   Rules/CaptureContext/GuardConditionOnKeywordLine.swift
   Rules/CaptureContext/GuardSplitElseBlock.swift
@@ -88,6 +91,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/IfMultilineConditions.swift
   Rules/CaptureContext/LegacyReduceInto.swift
   Rules/CaptureContext/LegacyViewStore.swift
+  Rules/CaptureContext/NestedCallHugging.swift
   Rules/CaptureContext/PatternLet.swift
   Rules/CaptureContext/ReduceSwitch.swift
   Rules/CaptureContext/ReducerActionEquatable.swift

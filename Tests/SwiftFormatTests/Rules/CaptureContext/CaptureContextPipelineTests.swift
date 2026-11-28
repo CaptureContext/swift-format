@@ -114,9 +114,10 @@ final class CaptureContextPipelineTests: XCTestCase {
 		// Spaces, odd spacing, blank lines and a long line: the pretty-printer would rewrite all of
 		// them. (Trailing whitespace and the final newline belong to their own rules.)
 		let source: String = "import  Foundation\n\n\n\n"
-		+ "func   compute( a:Int ,b : Int)->Int{\n"
+		+ "func   compute( _ a:Int ,_ b : Int)->Int{\n"
 		+ "    let sum = a+b\n"
-		+ "  return sum * 2 + someVeryLongFunctionName(withAnArgument: sum, andAnother: sum, andYetAnotherOne: sum, andOneMore: sum)\n"
+		+ "  let message: String = \"a line far longer than any limit the pretty-printer would have wrapped at, kept\"\n"
+		+ "  return sum * 2\n"
 		+ "}\n"
 
 		XCTAssertEqual(try format(source), source)
@@ -207,7 +208,10 @@ final class CaptureContextPipelineTests: XCTestCase {
 
 				@MainActor
 				@objc
-				internal func refresh(value: Int?, intent: Intent) -> Int? {
+				internal func refresh(
+					value: Int?,
+					intent: Intent
+				) -> Int? {
 					guard let value else { return nil }
 					guard
 						let request = pending[value],

@@ -1,6 +1,6 @@
 //===----------------------------------------------------------------------===//
 //
-// CaptureContext fork of swift-format. Ported from the arx-browser StyleChecker.
+// CaptureContext fork of swift-format. Ported from the arx-browser StyleChecker, then given a fix.
 //
 //===----------------------------------------------------------------------===//
 
@@ -14,47 +14,62 @@ import SwiftSyntax
 ///
 /// ```swift
 /// // ❌
-/// someFunction(arg1: 0
+/// someFunction(arg1: 0,
 /// 	arg2: 1)
+///
+/// // ✅
+/// someFunction(
+/// 	arg1: 0,
+/// 	arg2: 1
+/// )
 /// ```
 ///
-/// Lint: Reports the opening parenthesis. Whether the list goes on one line or one per line
-/// depends on its visual weight, which the guide leaves to judgement.
+/// Format: The author already broke the list, so every element gets its own line one level in,
+/// and `)` its own line. A list holding a comment or a multiline string literal is reported but not
+/// moved. Whether an inline list should break is `argument-layout`'s and
+/// `function-declarations`'.
 @_spi(Rules)
-public final class ArgumentAlignment: SyntaxLintRule {
+public final class ArgumentAlignment: SyntaxFormatRule {
 	public override class var ruleName: String { "argument-alignment" }
 
 	public static let summary: String = "Put every argument or parameter on its own line after the opening parenthesis, or all of them on its line."
 
-	private var lines: SourceLines?
+	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
+		let collector: ArgumentAlignmentCollector = .init(rule: self, tree: node)
+		collector.walk(node)
+		return isRewriting ? collector.edits.apply(to: node) : node
+	}
+}
 
-	public override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
-		guard let leftParen = node.leftParen else { return .visitChildren }
+private final class ArgumentAlignmentCollector: SyntaxVisitor {
+	let rule: ArgumentAlignment
+	let edits: LayoutEdits
 
-		let file: SourceLines = .of(node, cache: &lines)
-		checkAlignment(open: leftParen, starts: node.arguments.map { file.startLine(of: $0) }, file: file)
+	init(rule: ArgumentAlignment, tree: SourceFileSyntax) {
+		self.rule = rule
+		self.edits = .init(for: tree)
+		super.init(viewMode: .sourceAccurate)
+	}
+
+	override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
+		if let list = ListShape(call: node) { check(list, node: Syntax(node)) }
 		return .visitChildren
 	}
 
-	public override func visit(_ node: FunctionParameterClauseSyntax) -> SyntaxVisitorContinueKind {
-		let file: SourceLines = .of(node, cache: &lines)
-		checkAlignment(open: node.leftParen, starts: node.parameters.map { file.startLine(of: $0) }, file: file)
+	override func visit(_ node: FunctionParameterClauseSyntax) -> SyntaxVisitorContinueKind {
+		check(ListShape(clause: node), node: Syntax(node))
 		return .visitChildren
 	}
 
-	private func checkAlignment(
-		open: TokenSyntax,
-		starts: [Int],
-		file: SourceLines
+	private func check(
+		_ list: ListShape,
+		node: Syntax
 	) {
-		let openLine: Int = file.startLine(of: open)
+		guard rule.shouldFormat(node), list.isObjectiveCStyle else { return }
 
-		guard
-			starts.count > 1,
-			starts[0] == openLine,
-			starts.dropFirst().contains(where: { $0 > openLine })
-		else { return }
+		rule.diagnose("\(ArgumentAlignment.summary)", on: list.leftParen)
 
-		diagnose("\(Self.summary)", on: open)
+		guard !list.holdsUnmovableContent else { return }
+		edits.expand(list, unit: rule.context.indentationUnit)
 	}
 }

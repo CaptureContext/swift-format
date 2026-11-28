@@ -257,7 +257,7 @@ class LintPipeline: SyntaxVisitor {
   }
 
   override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
-    visitIfEnabled(ArgumentAlignment.visit, for: node)
+    visitIfEnabled(NestedCallHugging.visit, for: node)
     visitIfEnabled(NoEmptyTrailingClosureParentheses.visit, for: node)
     visitIfEnabled(OnlyOneTrailingClosureArgument.visit, for: node)
     visitIfEnabled(ReduceSwitch.visit, for: node)
@@ -265,7 +265,7 @@ class LintPipeline: SyntaxVisitor {
     return .visitChildren
   }
   override func visitPost(_ node: FunctionCallExprSyntax) {
-    onVisitPost(rule: ArgumentAlignment.self, for: node)
+    onVisitPost(rule: NestedCallHugging.self, for: node)
     onVisitPost(rule: NoEmptyTrailingClosureParentheses.self, for: node)
     onVisitPost(rule: OnlyOneTrailingClosureArgument.self, for: node)
     onVisitPost(rule: ReduceSwitch.self, for: node)
@@ -296,14 +296,6 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: SwiftTestingNamingConventions.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
     onVisitPost(rule: ValidateDocumentationComments.self, for: node)
-  }
-
-  override func visit(_ node: FunctionParameterClauseSyntax) -> SyntaxVisitorContinueKind {
-    visitIfEnabled(ArgumentAlignment.visit, for: node)
-    return .visitChildren
-  }
-  override func visitPost(_ node: FunctionParameterClauseSyntax) {
-    onVisitPost(rule: ArgumentAlignment.self, for: node)
   }
 
   override func visit(_ node: FunctionParameterSyntax) -> SyntaxVisitorContinueKind {
@@ -515,6 +507,8 @@ class LintPipeline: SyntaxVisitor {
   override func visit(_ node: SourceFileSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(AlwaysUseLowerCamelCase.visit, for: node)
     visitIfEnabled(AmbiguousTrailingClosureOverload.visit, for: node)
+    visitIfEnabled(ArgumentAlignment.visit, for: node)
+    visitIfEnabled(ArgumentLayout.visit, for: node)
     visitIfEnabled(AttributeOwnLine.visit, for: node)
     visitIfEnabled(AttributedDeclarationSpacing.visit, for: node)
     visitIfEnabled(CommentSpacing.visit, for: node)
@@ -522,6 +516,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(DocumentationParameters.visit, for: node)
     visitIfEnabled(FileScopedDeclarationPrivacy.visit, for: node)
     visitIfEnabled(FinalNewline.visit, for: node)
+    visitIfEnabled(FunctionDeclarations.visit, for: node)
     visitIfEnabled(GuardComplexElseBlock.visit, for: node)
     visitIfEnabled(GuardConditionOnKeywordLine.visit, for: node)
     visitIfEnabled(GuardSplitElseBlock.visit, for: node)
@@ -542,6 +537,8 @@ class LintPipeline: SyntaxVisitor {
   override func visitPost(_ node: SourceFileSyntax) {
     onVisitPost(rule: AlwaysUseLowerCamelCase.self, for: node)
     onVisitPost(rule: AmbiguousTrailingClosureOverload.self, for: node)
+    onVisitPost(rule: ArgumentAlignment.self, for: node)
+    onVisitPost(rule: ArgumentLayout.self, for: node)
     onVisitPost(rule: AttributeOwnLine.self, for: node)
     onVisitPost(rule: AttributedDeclarationSpacing.self, for: node)
     onVisitPost(rule: CommentSpacing.self, for: node)
@@ -549,6 +546,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: DocumentationParameters.self, for: node)
     onVisitPost(rule: FileScopedDeclarationPrivacy.self, for: node)
     onVisitPost(rule: FinalNewline.self, for: node)
+    onVisitPost(rule: FunctionDeclarations.self, for: node)
     onVisitPost(rule: GuardComplexElseBlock.self, for: node)
     onVisitPost(rule: GuardConditionOnKeywordLine.self, for: node)
     onVisitPost(rule: GuardSplitElseBlock.self, for: node)
@@ -726,12 +724,15 @@ extension FormatPipeline {
   static func formatRules() -> [FormatRuleEntry] {
     return [
       FormatRuleEntry(name: "always-use-literal-for-empty-collection-init", rewrite: { AlwaysUseLiteralForEmptyCollectionInit(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "argument-alignment", rewrite: { ArgumentAlignment(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "argument-layout", rewrite: { ArgumentLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "attribute-own-line", rewrite: { AttributeOwnLine(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "attributed-declaration-spacing", rewrite: { AttributedDeclarationSpacing(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "do-not-use-semicolons", rewrite: { DoNotUseSemicolons(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "file-scoped-declaration-privacy", rewrite: { FileScopedDeclarationPrivacy(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "final-newline", rewrite: { FinalNewline(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "fully-indirect-enum", rewrite: { FullyIndirectEnum(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "function-declarations", rewrite: { FunctionDeclarations(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "group-numeric-literals", rewrite: { GroupNumericLiterals(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-complex-else-block", rewrite: { GuardComplexElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-condition-on-keyword-line", rewrite: { GuardConditionOnKeywordLine(context: $0).rewrite($1) }),

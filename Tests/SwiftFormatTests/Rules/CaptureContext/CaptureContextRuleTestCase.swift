@@ -76,6 +76,10 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			FinalNewline.ruleName,
 			GuardTwoLine.ruleName,
 			GuardComplexElseBlock.ruleName,
+			ArgumentLayout.ruleName,
+			FunctionDeclarations.ruleName,
+			NestedCallHugging.ruleName,
+			SwitchCaseLayout.ruleName,
 		])
 	}
 

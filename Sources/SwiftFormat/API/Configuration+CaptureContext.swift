@@ -86,3 +86,34 @@ extension Configuration {
 		return rules
 	}
 }
+
+/// The line lengths CaptureContext layout rules weigh shapes against.
+///
+/// - `local` counts from the first character of the line, without indentation, so a construct has
+///   the same shape at any depth.
+/// - `global` counts indentation too, with tabs at the configured tab width; nil leaves it out.
+///
+/// A shape fits when it is within both.
+public struct PreferredLineLimit: Codable, Equatable, Sendable {
+	public var local: Int
+	public var global: Int?
+
+	public init(
+		local: Int = 80,
+		global: Int? = nil
+	) {
+		self.local = local
+		self.global = global
+	}
+
+	public init(from decoder: Decoder) throws {
+		let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+		self.local = try container.decodeIfPresent(Int.self, forKey: .local) ?? 80
+		self.global = try container.decodeIfPresent(Int.self, forKey: .global)
+	}
+
+	private enum CodingKeys: String, CodingKey {
+		case local
+		case global
+	}
+}
