@@ -57,6 +57,49 @@ final class CaptureContextPipelineTests: XCTestCase {
 		XCTAssertEqual(try format(source), expected)
 	}
 
+	/// swift-declarative-configuration closures open with `{ $0` and chain one level in. The
+	/// pretty-printer breaks after `{` and indents the chain again; the fork must leave them as
+	/// written.
+	private let declarativeConfiguration: String = """
+		internal final class ContentView {
+			internal let redRoundedView = CocoaView() { $0
+				.backgroundColor(.red)
+				.layer.scope { $0
+					.cornerCurve(.continuous)
+					.cornerRadius(12)
+				}
+			}
+
+			internal func configure() {
+				let example = Example { $0
+					.property("Test")
+					.anotherOne.scoped { $0
+						.nested(value)
+					}
+				}
+
+				self.configure { $0
+					.backgroundColor(isEnabled ? .systemBackground : .clear)
+				}
+			}
+		}
+
+		"""
+
+	func testDeclarativeConfigurationClosuresAreUnchanged() throws {
+		let once: String = try format(declarativeConfiguration)
+
+		XCTAssertEqual(once, declarativeConfiguration)
+	}
+
+	func testDeclarativeConfigurationClosuresHaveNoFindings() throws {
+		var findings: [Finding] = []
+		let linter: SwiftLinter = .init(configuration: Configuration(), findingConsumer: { findings.append($0) })
+		try linter.lint(source: declarativeConfiguration, assumingFileURL: URL(fileURLWithPath: "Example.swift"))
+
+		XCTAssertEqual(findings.map(\.message.text), [])
+	}
+
 	func testCodeNoRuleOwnsComesOutByteIdentical() throws {
 		// Spaces, odd spacing, trailing whitespace, a missing final newline and a long line: the
 		// pretty-printer would rewrite all of them.

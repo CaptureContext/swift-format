@@ -126,6 +126,10 @@ Recorded in code in `Sources/SwiftFormat/API/Configuration+CaptureContext.swift`
   indentation prefix, which assumes the author indented consistently. A real indentation pass
   (expected indentation from syntax nesting) is the next piece of infrastructure, and rules such as
   switch-case-layout or closure-types need it.
+- Layout must keep swift-declarative-configuration closures as written: `Example { $0` on the
+  call's line and the chain one level in. The pretty-printer breaks after `{` and indents the chain
+  again; with the printer bypassed nothing touches them, and `CaptureContextPipelineTests` checks
+  that. An indentation pass has to treat `{ $0` as opening one level, not two.
 - Multiline string literals carry their indentation in the literal's text, not trivia. Rules report
   a shape that holds one but don't move it.
 - Format rules run in generated, alphabetical order. Where two rules interact, the later one has to
