@@ -185,7 +185,8 @@ guard example else {
 
 A two-line guard that would fit on one line stays two lines: the guide allows both. The guide's
 "long condition with the exit squeezed on" example was 78 characters, inside the limit; it now
-reads `hapticPatterns.loadAHAPPattern(named: "ShieldTransient")` (92). A condition whose call has
+reads `HapticPatternLibrary.loadShieldTransientFeedbackPattern()` (95), long by its name: a
+long argument, labeled or not, may move to its own line instead. A condition whose call has
 several labeled arguments expands the call, and the guard then takes `guard` alone with the
 condition below it and `else` on its own line; that is the shape to automate once the
 labeled-argument rule exists. Each rule produces the shape the others would ask for, so the result doesn't depend on

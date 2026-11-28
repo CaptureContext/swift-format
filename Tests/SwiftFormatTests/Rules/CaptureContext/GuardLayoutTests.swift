@@ -125,12 +125,12 @@ final class GuardLayoutTests: CaptureContextRuleTestCase {
 			""")
 	}
 
-	/// The guide's "long condition with the exit squeezed on": 92 characters, one labeled argument.
+	/// The guide's "long condition with the exit squeezed on": 95 characters, long by its name rather than its arguments.
 	func testALongConditionWithTheExitSqueezedOn() {
 		assertGuards("""
-			guard let pattern = hapticPatterns.loadAHAPPattern(named: "ShieldTransient") else { return }
+			guard let pattern = HapticPatternLibrary.loadShieldTransientFeedbackPattern() else { return }
 			""", """
-			guard let pattern = hapticPatterns.loadAHAPPattern(named: "ShieldTransient")
+			guard let pattern = HapticPatternLibrary.loadShieldTransientFeedbackPattern()
 			else { return }
 			""")
 	}
@@ -158,7 +158,7 @@ final class GuardLayoutTests: CaptureContextRuleTestCase {
 	func testTwoLinePreferExamples() {
 		assertUnchanged("""
 			func examples() throws -> Int? {
-				guard let pattern = hapticPatterns.loadAHAPPattern(named: "ShieldTransient")
+				guard let pattern = HapticPatternLibrary.loadShieldTransientFeedbackPattern()
 				else { return }
 
 				guard let first = candidates.first(where: condition)
