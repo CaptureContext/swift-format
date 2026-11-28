@@ -20,6 +20,7 @@ add_library(SwiftFormat
   API/SwiftFormatError.swift
   API/SwiftFormatter.swift
   API/SwiftLinter.swift
+  CaptureContext/GuardShape.swift
   CaptureContext/LayoutEdits.swift
   CaptureContext/SourceLines.swift
   Core/Attributes+Convenience.swift
@@ -75,9 +76,11 @@ add_library(SwiftFormat
   Rules/CaptureContext/DocumentationParameters.swift
   Rules/CaptureContext/ExplicitPropertyType.swift
   Rules/CaptureContext/FinalNewline.swift
+  Rules/CaptureContext/GuardComplexElseBlock.swift
   Rules/CaptureContext/GuardConditionOnKeywordLine.swift
   Rules/CaptureContext/GuardSplitElseBlock.swift
   Rules/CaptureContext/GuardTrivialElseBlock.swift
+  Rules/CaptureContext/GuardTwoLine.swift
   Rules/CaptureContext/IfChainSeparation.swift
   Rules/CaptureContext/IfExpressionAssignment.swift
   Rules/CaptureContext/IfMultilineConditions.swift
