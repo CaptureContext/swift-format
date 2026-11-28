@@ -10,18 +10,34 @@ automatically.
 
 Here's the list of available rules:
 
+- [action-domains](#action-domains)
 - [AllPublicDeclarationsHaveDocumentation](#AllPublicDeclarationsHaveDocumentation)
 - [AlwaysUseLiteralForEmptyCollectionInit](#AlwaysUseLiteralForEmptyCollectionInit)
 - [AlwaysUseLowerCamelCase](#AlwaysUseLowerCamelCase)
 - [AmbiguousTrailingClosureOverload](#AmbiguousTrailingClosureOverload)
+- [argument-alignment](#argument-alignment)
+- [attribute-own-line](#attribute-own-line)
+- [attributed-declaration-spacing](#attributed-declaration-spacing)
 - [AvoidRetroactiveConformances](#AvoidRetroactiveConformances)
 - [BeginDocumentationCommentWithOneLineSummary](#BeginDocumentationCommentWithOneLineSummary)
+- [comment-spacing](#comment-spacing)
+- [dense-span](#dense-span)
 - [DoNotUseSemicolons](#DoNotUseSemicolons)
+- [documentation-parameters](#documentation-parameters)
 - [DontRepeatTypeInStaticProperties](#DontRepeatTypeInStaticProperties)
+- [explicit-property-type](#explicit-property-type)
 - [FileScopedDeclarationPrivacy](#FileScopedDeclarationPrivacy)
 - [FullyIndirectEnum](#FullyIndirectEnum)
 - [GroupNumericLiterals](#GroupNumericLiterals)
+- [guard-condition-on-keyword-line](#guard-condition-on-keyword-line)
+- [guard-split-else-block](#guard-split-else-block)
+- [guard-trivial-else-block](#guard-trivial-else-block)
 - [IdentifiersMustBeASCII](#IdentifiersMustBeASCII)
+- [if-chain-separation](#if-chain-separation)
+- [if-expression-assignment](#if-expression-assignment)
+- [if-multiline-conditions](#if-multiline-conditions)
+- [legacy-reduce-into](#legacy-reduce-into)
+- [legacy-view-store](#legacy-view-store)
 - [NeverForceUnwrap](#NeverForceUnwrap)
 - [NeverUseForceTry](#NeverUseForceTry)
 - [NeverUseImplicitlyUnwrappedOptionals](#NeverUseImplicitlyUnwrappedOptionals)
@@ -41,9 +57,19 @@ Here's the list of available rules:
 - [OneVariableDeclarationPerLine](#OneVariableDeclarationPerLine)
 - [OnlyOneTrailingClosureArgument](#OnlyOneTrailingClosureArgument)
 - [OrderedImports](#OrderedImports)
+- [pattern-let](#pattern-let)
+- [reduce-switch](#reduce-switch)
+- [reducer-action-equatable](#reducer-action-equatable)
+- [reducer-name-suffix](#reducer-name-suffix)
 - [ReplaceForEachWithForLoop](#ReplaceForEachWithForLoop)
 - [ReturnVoidInsteadOfEmptyTuple](#ReturnVoidInsteadOfEmptyTuple)
 - [SwiftTestingNamingConventions](#SwiftTestingNamingConventions)
+- [swiftui-state-qualified](#swiftui-state-qualified)
+- [switch-case-separation](#switch-case-separation)
+- [tab-indentation](#tab-indentation)
+- [ternary-indentation](#ternary-indentation)
+- [ternary-nesting](#ternary-nesting)
+- [trailing-operator](#trailing-operator)
 - [TypeNamesShouldBeCapitalized](#TypeNamesShouldBeCapitalized)
 - [UseEarlyExits](#UseEarlyExits)
 - [UseExplicitNilCheckInConditions](#UseExplicitNilCheckInConditions)
@@ -54,6 +80,19 @@ Here's the list of available rules:
 - [UseTripleSlashForDocumentationComments](#UseTripleSlashForDocumentationComments)
 - [UseWhereClausesInForLoops](#UseWhereClausesInForLoops)
 - [ValidateDocumentationComments](#ValidateDocumentationComments)
+
+### action-domains
+
+Give a reducer's actions the `ui`, `event`, `delegate` and `observation` domains, keeping empty
+domains.
+
+Source: arx-browser `.agents/AGENTS.md` (feature actions). Project-specific, so opt-in.
+
+Reducers that compose a parent's domain declare `typealias Action` and have no enum to check.
+
+Lint: Reports the `Action` enum's name.
+
+`action-domains` is a linter-only rule.
 
 ### AllPublicDeclarationsHaveDocumentation
 
@@ -100,6 +139,78 @@ Lint: If two overloaded functions with one closure parameter appear in the same 
 
 `AmbiguousTrailingClosureOverload` is a linter-only rule.
 
+### argument-alignment
+
+Put every argument or parameter on its own line after the opening parenthesis, or all of them
+on its line.
+
+Guide: argument-alignment, function-declarations (swift-style calls-and-operators › Function
+calls, Objective-C-style alignment).
+
+```swift
+// ❌
+someFunction(arg1: 0
+	arg2: 1)
+```
+
+Lint: Reports the opening parenthesis. Whether the list goes on one line or one per line
+depends on its visual weight, which the guide leaves to judgement.
+
+`argument-alignment` is a linter-only rule.
+
+### attribute-own-line
+
+Put every attribute on its own line.
+
+Guide: attribute-own-line (swift-style declarations › General rules).
+
+```swift
+@MainActor @objc internal func refresh() {} // ❌
+
+// ✅
+@MainActor
+@objc
+internal func refresh() {}
+```
+
+Declaration attributes only: parameter, type and closure attributes such as `@escaping` and
+`@MainActor in` sit inline. Imports keep `@testable` and `@_exported` on their line.
+
+Format: Breaks the line after each attribute that shares it with what follows, at the
+attribute's indentation. An attribute list that doesn't start its own line (`{ @State var`)
+or is followed by a comment is reported but not moved.
+
+`attribute-own-line` rule can format your code automatically.
+
+### attributed-declaration-spacing
+
+Separate an attributed declaration from adjacent declarations with a blank line.
+
+Guide: attributed-declaration-spacing (swift-style declarations › General rules).
+
+```swift
+// ❌
+@Dependency(\.someDependency1)
+var someDependency1
+@Dependency(\.someDependency2)
+var someDependency2
+
+// ✅
+@Dependency(\.someDependency1)
+var someDependency1
+
+@Dependency(\.someDependency2)
+var someDependency2
+```
+
+`@testable import` is an import, grouped with the others, not an attributed declaration. The
+blank line goes above a declaration's comments, which belong to it.
+
+Format: Opens a blank line above the declaration and its comments. A declaration that shares a
+line with the previous one is reported but not moved.
+
+`attributed-declaration-spacing` rule can format your code automatically.
+
 ### AvoidRetroactiveConformances
 
 `@retroactive` conformances are forbidden.
@@ -116,6 +227,44 @@ Lint: If a comment does not begin with a single-line summary, a lint error is ra
 
 `BeginDocumentationCommentWithOneLineSummary` is a linter-only rule.
 
+### comment-spacing
+
+Leave a blank line before a comment that starts a block of comments, unless it opens a scope
+or continues an expression.
+
+Guide: comment-spacing (arx-browser swift-style runtime-practices › Comments).
+
+```swift
+// ❌
+let value: Int
+/// Explains the next one.
+let other: Int
+```
+
+A comment that starts a block of comments, a documentation comment included, stands off from
+the code above it. The first line of a scope, a line that continues an expression, an attribute
+and a compiler directive are exempt.
+
+Lint: Reports the comment line. Not yet a format rule: it reads lines, and its exemptions are
+written as line prefixes and suffixes rather than syntax.
+
+`comment-spacing` is a linter-only rule.
+
+### dense-span
+
+120 or more lines in a row with no empty line: the code is probably too condensed to show its
+paragraphs.
+
+Guide: dense-span (swift-style control-flow › Vertical whitespace). The guide's rule page sets
+the length: "A run of 120 lines with none usually hides it."
+
+Guard lines don't count toward the length, as the guide lets a sequence of simple guards run
+uninterrupted, wherever it sits. Lines inside multiline strings and block comments don't count.
+
+Lint: Reports the first line of the span. Where the paragraphs are is for the author to see.
+
+`dense-span` is a linter-only rule.
+
 ### DoNotUseSemicolons
 
 Semicolons should not be present in Swift code.
@@ -125,6 +274,21 @@ Lint: If a semicolon appears anywhere, a lint error is raised.
 Format: All semicolons will be replaced with line breaks.
 
 `DoNotUseSemicolons` rule can format your code automatically.
+
+### documentation-parameters
+
+Prefer a `- Parameters` list to individual `- Parameter` entries, even for one parameter.
+
+Guide: documentation-parameters (swift-style runtime-practices › Comments).
+
+```swift
+/// - Parameter path: The relative path of the file to look for. // ❌
+```
+
+Lint: Reports the comment line. Upstream's `ValidateDocumentationComments` asks for the
+opposite with one parameter, so the fork turns it off.
+
+`documentation-parameters` is a linter-only rule.
 
 ### DontRepeatTypeInStaticProperties
 
@@ -137,6 +301,29 @@ the type contains a namespace (i.e. `UIColor`) the namespace is ignored;
 Lint: Static properties of a type that return that type will yield a lint error.
 
 `DontRepeatTypeInStaticProperties` is a linter-only rule.
+
+### explicit-property-type
+
+Give a property an explicit type, unless a property wrapper or macro decides it or the right
+side names the type of a configuring call.
+
+Guide: explicit-property-type (swift-style declarations › General rules).
+
+```swift
+private var canGoForward = false // ❌
+private var canGoForward: Bool = false // ✅
+
+// ✅ Declarative configuration names the type on the right side.
+let someView = SomeView() { $0
+	.backgroundColor(.red)
+}
+```
+
+Properties only: the guide lets local variables infer their type.
+
+Lint: Reports the property's name. The type is the compiler's to infer, not the formatter's.
+
+`explicit-property-type` is a linter-only rule.
 
 ### FileScopedDeclarationPrivacy
 
@@ -180,6 +367,82 @@ TODO: Handle floating point literals.
 
 `GroupNumericLiterals` rule can format your code automatically.
 
+### guard-condition-on-keyword-line
+
+When a guard's conditions take several lines, put the first one on the line after `guard`
+too.
+
+Guide: guard-condition-on-keyword-line (swift-style control-flow › Guard, "never use these
+shapes").
+
+```swift
+// ❌
+guard let self,
+	let firstInt,
+	firstInt.isMultiple(of: 2)
+else { return nil }
+
+// ✅
+guard
+	let self,
+	let firstInt,
+	firstInt.isMultiple(of: 2)
+else { return nil }
+```
+
+Format: Moves the first condition below `guard`, indents every condition that starts a line
+one level in from `guard` (moving its continuation lines with it), and puts `else` on its own
+line at the guard's indentation when it shares the last condition's line. A guard whose
+conditions hold a multiline string literal, or that has a comment after `guard`, is reported
+but not moved.
+
+`guard-condition-on-keyword-line` rule can format your code automatically.
+
+### guard-split-else-block
+
+An `else` on its own line under a condition that starts on the guard line takes a one-line
+body.
+
+Guide: guard-split-else-block (swift-style control-flow › Guard, "never use these shapes").
+
+```swift
+// ❌
+guard let pattern = loadAHAPPattern(named: "ShieldTransient")
+else {
+	throw Failure.couldNotLoadAHAPPPattern
+}
+```
+
+Lint: Reports the `else`. There are two fixes, `guard condition else {` or moving the
+conditions below `guard`, and choosing one is a judgement of the guard's weight, so this rule
+doesn't format.
+
+`guard-split-else-block` is a linter-only rule.
+
+### guard-trivial-else-block
+
+A bare `return`, `return nil`, `return .none`, `break` or `continue` stays on the `else`
+line: `else { return }`.
+
+Guide: guard-trivial-else-block (swift-style control-flow › Conditional statements, Guard).
+
+```swift
+// ❌
+guard let self else {
+	return nil
+}
+
+// ✅
+guard let self else { return nil }
+```
+
+A block with a comment in it was expanded on purpose and is left alone.
+
+Format: Joins the block onto the `else` line. Whether the guard is then too long for one line,
+and should take two (`guard-two-line`), is a judgement of its weight this rule doesn't make.
+
+`guard-trivial-else-block` rule can format your code automatically.
+
 ### IdentifiersMustBeASCII
 
 All identifiers must be ASCII.
@@ -187,6 +450,77 @@ All identifiers must be ASCII.
 Lint: If an identifier contains non-ASCII characters, a lint error is raised.
 
 `IdentifiersMustBeASCII` is a linter-only rule.
+
+### if-chain-separation
+
+Separate an `if` chain's branches consistently: a blank line before every `} else` or before
+none.
+
+Guide: if-chain-separation (swift-style control-flow › Vertical whitespace, Switch).
+
+Lint: Reports each `} else` without a blank line before it in a chain where another branch has
+one.
+
+`if-chain-separation` is a linter-only rule.
+
+### if-expression-assignment
+
+Prefer a ternary to a one-line `if` expression for a simple assignment.
+
+Guide: if-expression-assignment (swift-style control-flow › Ternary operators).
+
+```swift
+let output: String = if forceUppercase { string.uppercased() } else { string } // ❌
+let output = forceUppercase ? string.uppercased() : string // ✅
+```
+
+`if let` and `if case` bind values a ternary can't, so only plain conditions count.
+
+Lint: Reports the `if`.
+
+`if-expression-assignment` is a linter-only rule.
+
+### if-multiline-conditions
+
+Avoid multiline boolean condition lists in `if`.
+
+Guide: if-multiline-conditions (swift-style control-flow › If).
+
+```swift
+// ❌
+if
+	state.isReady,
+	state.spaces[id: spaceID] == nil
+{
+```
+
+A list with a binding (`if let`, `if case`) can't be extracted into a named value, so it may
+take the guard's layout: "apply the same visual-separation approach to other conditional
+statements" (control-flow › Conditional statements).
+
+Lint: Reports the `if`. Extracting a named value is a rewrite of the code, not of its layout.
+
+`if-multiline-conditions` is a linter-only rule.
+
+### legacy-reduce-into
+
+Don't implement `reduce(into:action:)`; compose a `body`.
+
+Source: swift-composable-architecture (basic feature). Project-specific, so opt-in.
+
+Lint: Reports the function's name.
+
+`legacy-reduce-into` is a linter-only rule.
+
+### legacy-view-store
+
+Don't use `ViewStore` or `WithViewStore`; read the store directly.
+
+Source: swift-composable-architecture (SwiftUI). Project-specific, so opt-in.
+
+Lint: Reports each `ViewStore` or `WithViewStore` identifier.
+
+`legacy-view-store` is a linter-only rule.
 
 ### NeverForceUnwrap
 
@@ -431,6 +765,67 @@ Format: Imports will be reordered and (optionally) grouped at the top of the fil
 
 `OrderedImports` rule can format your code automatically.
 
+### pattern-let
+
+Write `case let .x(value)`, not `case .x(let value)`.
+
+Guide: pattern-let (swift-style control-flow › Switch). The opposite of upstream's
+`UseLetInEveryBoundCaseVariable`, which the fork turns off.
+
+```swift
+case .search(let query, let engine): // ❌
+case let .search(query, engine): // ✅
+```
+
+Applies to `switch` cases, `if case`, `guard case`, `while case` and `for case`.
+
+Format: Moves the binding keyword in front of the pattern when every name in the pattern is
+bound with the same keyword. A pattern that also matches against an existing value by name
+(`.labeled(label, let value)`) or mixes `let` and `var` keeps its form: hoisting would turn the
+name into a new binding or doesn't compile, which is where the guide allows the other form.
+
+`pattern-let` rule can format your code automatically.
+
+### reduce-switch
+
+Handle actions with `Pullback` handlers instead of switching over them in a `Reduce`.
+
+Source: arx-browser `.agents/AGENTS.md` (feature actions). Project-specific, so opt-in.
+
+```swift
+// ❌
+Reduce { state, action in
+	switch action {
+```
+
+Lint: Reports the `switch`.
+
+`reduce-switch` is a linter-only rule.
+
+### reducer-action-equatable
+
+Don't conform a reducer's `Action` to `Equatable`.
+
+Source: swift-composable-architecture (basic feature). Project-specific, so opt-in.
+
+Lint: Reports the `Action` enum's name.
+
+`reducer-action-equatable` is a linter-only rule.
+
+### reducer-name-suffix
+
+Don't append `Reducer` to a `@Reducer` type's name.
+
+Source: swift-composable-architecture (basic feature). Project-specific, so opt-in.
+
+```swift
+@Reducer struct CounterReducer // ❌
+```
+
+Lint: Reports the type's name.
+
+`reducer-name-suffix` is a linter-only rule.
+
 ### ReplaceForEachWithForLoop
 
 Replace `forEach` with `for-in` loop unless its argument is a function reference.
@@ -477,6 +872,126 @@ opt-in, because it is a no-op until at least one of these options is set to
 Lint: Violating these rules yields a lint error.
 
 `SwiftTestingNamingConventions` is a linter-only rule.
+
+### swiftui-state-qualified
+
+Qualify SwiftUI state as `@SwiftUI.State`.
+
+Guide: swiftui-state-qualified (swift-style declarations › General rules).
+
+The qualified name always means SwiftUI's wrapper, also in code that imports the Composable
+Architecture or defines its own `State` types.
+
+Format: Rewrites `@State` as `@SwiftUI.State`.
+
+`swiftui-state-qualified` rule can format your code automatically.
+
+### switch-case-separation
+
+Separate a switch's cases consistently: a blank line before every case after the first, or
+before none.
+
+Guide: switch-case-separation (swift-style control-flow › Vertical whitespace, Switch).
+
+"If any branch or case is sufficiently complex to benefit from separation, promote the whole
+construct to expanded layout." The author's blank line marks that judgement, so a switch with
+one is expanded, and a switch with none is left compact.
+
+Cases inside `#if` have the directive's lines around them; such switches are left alone.
+
+Format: Opens a blank line above each case that lacks one, above its comments, which belong to
+it.
+
+`switch-case-separation` rule can format your code automatically.
+
+### tab-indentation
+
+Indent with tabs, as `.editorconfig` says.
+
+Guide: tab-indentation (swift-style fundamentals › Indentation).
+
+Lines inside multiline strings and block comments hold data or prose and are left alone.
+
+Lint: Reports the first space in a line's indentation. It doesn't format: converting spaces to
+tabs needs to know how many spaces make a level in that file, and spaces used to align (the
+Objective-C-style alignment the guide forbids) have no tab equivalent.
+
+`tab-indentation` is a linter-only rule.
+
+### ternary-indentation
+
+Align a multiline ternary's `?` and `:` with the line its expression starts on, not with
+continuation indentation.
+
+Guide: ternary-indentation (swift-style calls-and-operators › Operators).
+
+```swift
+// ❌
+let value = condition
+	? true
+	: false
+
+// ✅
+let value = condition
+? true
+: false
+```
+
+Format: Moves a `?` or `:` that starts a line to the indentation of the line the ternary
+starts on, and moves the branch's continuation lines by the same amount. A branch holding a
+multiline string literal is reported but not moved: its lines carry their indentation in the
+literal's text.
+
+`ternary-indentation` rule can format your code automatically.
+
+### ternary-nesting
+
+Parenthesize a ternary nested in another one, or use a `switch` for the mapping.
+
+Guide: ternary-nesting (swift-style control-flow › Ternary operators).
+
+```swift
+// ❌
+let value = input == .zero
+? 0 : input == .one
+? 1 : .max
+```
+
+swift-format folds operator sequences before rules run, so an unparenthesized ternary in
+another one's `else` branch is that ternary's `elseExpression`, and one in its `then` branch
+is its `thenExpression`. The StyleChecker read the same shapes from unfolded sequences and
+reports at the same `?`.
+
+Lint: Reports the nested ternary's `?` (or the outer one's, for a `then` branch).
+
+`ternary-nesting` is a linter-only rule.
+
+### trailing-operator
+
+Lead continuation lines with their operators instead of ending a line with one.
+
+Guide: trailing-operator (swift-style calls-and-operators › Operators).
+
+```swift
+// ❌
+let total: Int = subtotal +
+shipping +
+tax
+
+// ✅
+let total: Int = subtotal
++ shipping
++ tax
+```
+
+Binary operators and a ternary's `?` and `:` count; `=` and `->` don't, so
+`let value: Type =` may still end a line before a long initializer.
+
+Format: Moves the operator to the start of the next line, at that line's indentation. A
+ternary's `?` and `:` go to the indentation of the line the ternary starts on, as
+`ternary-indentation` asks. An operator next to a comment is reported but not moved.
+
+`trailing-operator` rule can format your code automatically.
 
 ### TypeNamesShouldBeCapitalized
 
