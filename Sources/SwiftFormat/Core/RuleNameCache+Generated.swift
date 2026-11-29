@@ -38,6 +38,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(ErrorReporting.self): "error-reporting",
   ObjectIdentifier(ExplicitAccessControl.self): "explicit-access-control",
   ObjectIdentifier(ExplicitPropertyType.self): "explicit-property-type",
+  ObjectIdentifier(ExplicitSelf.self): "explicit-self",
   ObjectIdentifier(ExtensionGenericConstraints.self): "extension-generic-constraints",
   ObjectIdentifier(FileScopedDeclarationPrivacy.self): "file-scoped-declaration-privacy",
   ObjectIdentifier(FinalNewline.self): "final-newline",

@@ -102,6 +102,7 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			StructInitializers.ruleName,
 			TypeLayout.ruleName,
 			FunctionReferences.ruleName,
+			ExplicitSelf.ruleName,
 		]
 		return captureContextRuleNames.subtracting(forkAdded)
 	}

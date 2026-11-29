@@ -572,6 +572,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(DenseSpan.visit, for: node)
     visitIfEnabled(DocumentationParameters.visit, for: node)
     visitIfEnabled(ExplicitAccessControl.visit, for: node)
+    visitIfEnabled(ExplicitSelf.visit, for: node)
     visitIfEnabled(FileScopedDeclarationPrivacy.visit, for: node)
     visitIfEnabled(FinalNewline.visit, for: node)
     visitIfEnabled(FunctionDeclarations.visit, for: node)
@@ -614,6 +615,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: DenseSpan.self, for: node)
     onVisitPost(rule: DocumentationParameters.self, for: node)
     onVisitPost(rule: ExplicitAccessControl.self, for: node)
+    onVisitPost(rule: ExplicitSelf.self, for: node)
     onVisitPost(rule: FileScopedDeclarationPrivacy.self, for: node)
     onVisitPost(rule: FinalNewline.self, for: node)
     onVisitPost(rule: FunctionDeclarations.self, for: node)
@@ -827,6 +829,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "closure-types", rewrite: { ClosureTypes(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "do-not-use-semicolons", rewrite: { DoNotUseSemicolons(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "explicit-access-control", rewrite: { ExplicitAccessControl(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "explicit-self", rewrite: { ExplicitSelf(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "extension-generic-constraints", rewrite: { ExtensionGenericConstraints(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "file-scoped-declaration-privacy", rewrite: { FileScopedDeclarationPrivacy(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "final-newline", rewrite: { FinalNewline(context: $0).rewrite($1) }),
