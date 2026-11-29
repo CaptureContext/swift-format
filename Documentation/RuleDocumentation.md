@@ -24,6 +24,7 @@ Here's the list of available rules:
 - [begin-documentation-comment-with-one-line-summary](#begin-documentation-comment-with-one-line-summary)
 - [closure-attribute-order](#closure-attribute-order)
 - [closure-layout](#closure-layout)
+- [closure-types](#closure-types)
 - [comment-spacing](#comment-spacing)
 - [dense-span](#dense-span)
 - [do-not-use-semicolons](#do-not-use-semicolons)
@@ -386,6 +387,42 @@ string interpolations, and closures holding a comment or a multiline string lite
 Format: Breaks the closure as above.
 
 `closure-layout` rule can format your code automatically.
+
+### closure-types
+
+A short closure type stays on one line. A long one keeps its attributes in front of the
+parameter list, gives each parameter its own line, and closes the list before the effects and
+the arrow; a tuple result wraps the same way.
+
+Guide: closure-types (swift-style declarations › Closure types).
+
+```swift
+// ❌
+operation: @escaping @Sendable @MainActor (Store<State, Action>, ObservationContext, AnyCancellable?) async -> Void
+
+// ✅
+operation: @escaping @Sendable @MainActor (
+	Store<State, Action>,
+	ObservationContext,
+	AnyCancellable?
+) async -> Void
+```
+
+- Attributes, the parameter list, the effects, the arrow and the result go on one line when
+  that puts the whole type on one line: line breaks between them are removed, unless a comment
+  sits there.
+- The parameter list goes one element per line when the type's line doesn't fit the preferred
+  line limit, or when it is wrapped only in part (`)` on the last parameter's line, parameters
+  aligned under `(`).
+- A tuple result does the same, measured on the line that closes the parameters.
+A list written one element per line stays so; a thrown type's parentheses are left alone. The
+rule runs after `function-declarations` and `argument-layout`, so it measures the lines they
+leave.
+
+Format: Removes the line breaks and gives each element its own line one level in, and `)` its
+own line. A list holding a comment is reported but not moved.
+
+`closure-types` rule can format your code automatically.
 
 ### comment-spacing
 

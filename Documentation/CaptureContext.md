@@ -79,7 +79,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | tab-indentation | format, partly | `tab-indentation` (converts when a file's level width is clear), `trailing-whitespace`, `final-newline` |
 | ternary-nesting | lint | `ternary-nesting`: an unparenthesized nested ternary, and three levels with or without parentheses |
 | closure-attribute-order | format | `closure-attribute-order`: reorders type attributes, which means nothing to the compiler |
-| closure-types | not started | layout of long closure types, like function-declarations; a later autofix |
+| closure-types | format | `closure-types`: attributes, parameter list, effects and result joined on one line when the type fits on it; a list that doesn't fit or is wrapped in part gets one element per line, and so does a tuple result; runs after the signature and call layout |
 | error-reporting | lint | `error-reporting`: a dropped `try?`, an empty `catch`, a `catch` that only prints; warning, since `withErrorReporting` is a dependency |
 | explicit-access-control | format | `explicit-access-control`: writes `internal` where it is the default; members of a `public`/`private` extension are a warning |
 | explicit-self | not started | warning candidate for initializer assignments; members next to `super` need name resolution |
@@ -101,7 +101,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | weak-captures | lint, partly | `weak-captures`: `self?.` in two or more statements; whether a closure should capture weakly needs types |
 | trailing-closures | format, partly | `trailing-closures`: moves an unlabeled last closure out of the parentheses; a labeled one only with `move-labeled-closures:true`, else a warning; the mixed form and conditions are warnings |
 
-28 format (4 partly), 14 lint (3 partly), 6 not started, 2 not supported. trailing-closures is a page added after the first 49.
+29 format (4 partly), 14 lint (3 partly), 5 not started, 2 not supported. trailing-closures is a page added after the first 49.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,

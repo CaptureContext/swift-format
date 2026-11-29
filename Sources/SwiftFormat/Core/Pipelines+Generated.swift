@@ -555,6 +555,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(AttributedDeclarationSpacing.visit, for: node)
     visitIfEnabled(ClosureAttributeOrder.visit, for: node)
     visitIfEnabled(ClosureLayout.visit, for: node)
+    visitIfEnabled(ClosureTypes.visit, for: node)
     visitIfEnabled(CommentSpacing.visit, for: node)
     visitIfEnabled(DenseSpan.visit, for: node)
     visitIfEnabled(DocumentationParameters.visit, for: node)
@@ -595,6 +596,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: AttributedDeclarationSpacing.self, for: node)
     onVisitPost(rule: ClosureAttributeOrder.self, for: node)
     onVisitPost(rule: ClosureLayout.self, for: node)
+    onVisitPost(rule: ClosureTypes.self, for: node)
     onVisitPost(rule: CommentSpacing.self, for: node)
     onVisitPost(rule: DenseSpan.self, for: node)
     onVisitPost(rule: DocumentationParameters.self, for: node)
@@ -808,6 +810,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "attributed-declaration-spacing", rewrite: { AttributedDeclarationSpacing(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "closure-attribute-order", rewrite: { ClosureAttributeOrder(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "closure-layout", rewrite: { ClosureLayout(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "closure-types", rewrite: { ClosureTypes(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "do-not-use-semicolons", rewrite: { DoNotUseSemicolons(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "explicit-access-control", rewrite: { ExplicitAccessControl(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "extension-generic-constraints", rewrite: { ExtensionGenericConstraints(context: $0).rewrite($1) }),

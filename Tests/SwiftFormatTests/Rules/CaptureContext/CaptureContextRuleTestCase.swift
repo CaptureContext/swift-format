@@ -98,6 +98,7 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			WeakCaptures.ruleName,
 			GenericDeclarations.ruleName,
 			TrailingClosures.ruleName,
+			ClosureTypes.ruleName,
 		]
 		return captureContextRuleNames.subtracting(forkAdded)
 	}

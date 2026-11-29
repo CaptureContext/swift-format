@@ -29,6 +29,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(BeginDocumentationCommentWithOneLineSummary.self): "begin-documentation-comment-with-one-line-summary",
   ObjectIdentifier(ClosureAttributeOrder.self): "closure-attribute-order",
   ObjectIdentifier(ClosureLayout.self): "closure-layout",
+  ObjectIdentifier(ClosureTypes.self): "closure-types",
   ObjectIdentifier(CommentSpacing.self): "comment-spacing",
   ObjectIdentifier(DenseSpan.self): "dense-span",
   ObjectIdentifier(DoNotUseSemicolons.self): "do-not-use-semicolons",

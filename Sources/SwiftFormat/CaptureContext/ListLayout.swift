@@ -173,6 +173,19 @@ internal struct ListShape {
 		self.labeled = parameters.count { $0.firstName.tokenKind != .wildcard }
 	}
 
+	/// A parenthesized type list: a function type's parameters or a tuple type's elements.
+	internal init(
+		leftParen: TokenSyntax,
+		elements: [Syntax],
+		rightParen: TokenSyntax
+	) {
+		self.leftParen = leftParen
+		self.rightParen = rightParen
+		self.elements = elements
+		self.counted = elements
+		self.labeled = 0
+	}
+
 	/// A generic parameter list, `<` and `>` taking the places of the parentheses.
 	internal init(genericClause clause: GenericParameterClauseSyntax) {
 		self.leftParen = clause.leftAngle
