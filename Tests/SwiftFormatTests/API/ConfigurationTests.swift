@@ -32,6 +32,31 @@ final class ConfigurationTests: XCTestCase {
     XCTAssertEqual(defaultInitConfig, emptyJSONConfig)
   }
 
+  func testPartialRulesOverrideDefaultsRuleByRule() throws {
+    let json: String = """
+      { "rules": { "dense-span": false, "reducer-name-suffix": true, "NoBlockComments": false } }
+      """
+    let config = try JSONDecoder().decode(Configuration.self, from: Data(json.utf8))
+    let defaults = Configuration()
+
+    XCTAssertEqual(config.rules["dense-span"], false)
+    XCTAssertEqual(config.rules["reducer-name-suffix"], true)
+    XCTAssertEqual(config.rules["no-block-comments"], false)
+    XCTAssertEqual(config.rules["acronym-case"], true)
+    XCTAssertEqual(config.rules.count, defaults.rules.count)
+
+    var expected = defaults.rules
+    expected["dense-span"] = false
+    expected["reducer-name-suffix"] = true
+    expected["no-block-comments"] = false
+    XCTAssertEqual(config.rules, expected)
+  }
+
+  func testEmptyRulesObjectKeepsDefaults() throws {
+    let config = try JSONDecoder().decode(Configuration.self, from: Data(#"{ "rules": {} }"#.utf8))
+    XCTAssertEqual(config.rules, Configuration().rules)
+  }
+
   func testMissingConfigurationFile() throws {
     #if os(Windows)
     #if compiler(<6.0.2)

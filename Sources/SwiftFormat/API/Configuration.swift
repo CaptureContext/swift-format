@@ -543,17 +543,16 @@ public struct Configuration: Codable, Equatable {
       )
       ?? defaults.swiftTestingNamingConventions
 
-    // If the `rules` key is not present at all, default it to the built-in set
-    // so that the behavior is the same as if the configuration had been
-    // default-initialized. To get an empty rules dictionary, one can explicitly
-    // set the `rules` key to `{}`.
-    // CaptureContext fork: upstream type names are read as the kebab-case names they alias.
-    self.rules =
-      try container.decodeIfPresent([String: Bool].self, forKey: .rules)
-      .map { rules in
-        Dictionary(rules.map { (RuleNames.canonical($0.key), $0.value) }, uniquingKeysWith: { _, last in last })
-      }
-      ?? defaults.rules
+    // CaptureContext fork: a `rules` object overrides the defaults rule by rule. A rule it doesn't
+    // list keeps its default state, so `{ "rules": { "dense-span": false } }` turns one rule off
+    // (upstream reads the object as the complete set, which turns every unlisted rule off).
+    // Upstream type names are read as the kebab-case names they alias.
+    let listedRules: [String: Bool] =
+      try container.decodeIfPresent([String: Bool].self, forKey: .rules) ?? [:]
+    self.rules = defaults.rules.merging(
+      listedRules.map { (RuleNames.canonical($0.key), $0.value) },
+      uniquingKeysWith: { _, listed in listed }
+    )
   }
 
   public func encode(to encoder: Encoder) throws {

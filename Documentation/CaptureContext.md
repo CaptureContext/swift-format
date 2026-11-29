@@ -40,6 +40,9 @@ The printer files are untouched and still built. Upstream tests keep using the p
 
 Defaults follow the guide's `.editorconfig`: tabs, shown two columns wide.
 
+A `rules` object in `.swift-format` overrides the defaults rule by rule: a rule it doesn't list
+keeps its default state (upstream reads the object as the complete set).
+
 CaptureContext rules use the guide's kebab-case ids as their configuration names and in findings:
 `warning: [ternary-indentation] …`. Upstream rules keep their type names.
 

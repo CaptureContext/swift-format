@@ -109,7 +109,8 @@ final class CaptureContextPipelineTests: XCTestCase {
 		XCTAssertEqual(RuleNames.canonical("NeverForceUnwrap"), "never-force-unwrap")
 
 		let configuration: Configuration = try .init(data: Data(#"{ "rules": { "NeverForceUnwrap": true } }"#.utf8))
-		XCTAssertEqual(configuration.rules, ["never-force-unwrap": true])
+		XCTAssertEqual(configuration.rules["never-force-unwrap"], true)
+		XCTAssertNil(configuration.rules["NeverForceUnwrap"])
 	}
 
 	func testCodeNoRuleOwnsComesOutByteIdentical() throws {
