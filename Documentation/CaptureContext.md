@@ -92,7 +92,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | modifier-order | format | `modifier-order`: access first, `override` before `static`/`class`/`final`, others in place |
 | nested-call-hugging | format | `argument-layout` hugs the calls it breaks; `nested-call-hugging` hugs wrapped lone calls and reports three calls open on a line |
 | responsibility-names | lint | `responsibility-names`: `…Manager`, `…Helper`, `…Handler`, `…Coordinator` with a domain in front |
-| spi-internals | lint | `spi-internals`: `@_spi(Internals)` without `_`, `_` outside Internals; mirrors of public APIs aren't decidable |
+| spi-internals | lint | `spi-internals`: `@_spi(Internals)` without `_`, `_` outside Internals, and a non-public mirror named like a new API (a public or underscored function's name plus a capitalized suffix, same parameters): it takes one more `_` |
 | struct-initializers | lint, partly | `struct-initializers`: warns on a stored property's default, a struct relying on the memberwise initializer, an extension initializer that assigns instead of calling `self.init`; fixes `name = value` to `self.name = value` in an initializer. Wrapped (`@State`, `@Dependency`, …), `private` and `let`-with-value properties, `private` structs and macro-attributed structs are left out |
 | switch-true | lint | `switch-true`: every case tests one value; whether an `if` chain should switch is judgement |
 | ternary-switch | lint, partly | `ternary-nesting` reports nested ternaries; an `if` chain of three or more is a warning candidate |

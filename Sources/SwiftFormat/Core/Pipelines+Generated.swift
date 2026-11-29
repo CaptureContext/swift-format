@@ -485,12 +485,14 @@ class LintPipeline: SyntaxVisitor {
   override func visit(_ node: MemberBlockSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(AmbiguousTrailingClosureOverload.visit, for: node)
     visitIfEnabled(NoEmptyLinesOpeningClosingBraces.visit, for: node)
+    visitIfEnabled(SPIInternals.visit, for: node)
     visitIfEnabled(TypeLayout.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: MemberBlockSyntax) {
     onVisitPost(rule: AmbiguousTrailingClosureOverload.self, for: node)
     onVisitPost(rule: NoEmptyLinesOpeningClosingBraces.self, for: node)
+    onVisitPost(rule: SPIInternals.self, for: node)
     onVisitPost(rule: TypeLayout.self, for: node)
   }
 

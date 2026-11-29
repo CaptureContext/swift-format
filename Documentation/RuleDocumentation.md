@@ -1490,8 +1490,10 @@ Guide: spi-internals (swift-style fundamentals › Naming).
 @_spi(Internals) public func _reduce() {}
 ```
 
-An internal mirror of a public API (`sendWithoutAnimation` next to `send`) can't be told from a
-new API by its syntax, and isn't checked.
+A mirror is reported too: a function that isn't public, next to a public or underscored one in
+the same body, with the same parameter labels and types and that one's name plus a capitalized
+suffix (`sendWithoutAnimation` next to `send`, `_sendImmediately` next to `_send`). It takes
+one more `_` than what it mirrors: `_send`, `__send`.
 
 Lint: Reports the declaration; a rename is the author's.
 
