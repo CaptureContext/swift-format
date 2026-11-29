@@ -1,0 +1,109 @@
+name: Sync upstream
+
+# CaptureContext fork: merges swiftlang/swift-format's main into this fork's main.
+#
+# - Nothing new upstream: does nothing.
+# - Merges cleanly, the generated sources are refreshed and the tests pass: pushes to main.
+# - Conflicts, or the tests fail: pushes what it has to the `upstream-sync` branch and opens a pull
+#   request, so a person finishes the merge.
+#
+# The repository's GITHUB_TOKEN can't push changes to files under .github/workflows. When upstream
+# changes a workflow, the push is refused and the run fails: merge that one locally.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/swiftlang/swift-format.git
+  SWIFT_IMAGE: swiftlang/swift:nightly-main-noble
+  SYNC_BRANCH: upstream-sync
+
+jobs:
+  sync:
+    name: Merge upstream main
+    if: github.repository == 'capturecontext/swift-format'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch upstream
+        id: upstream
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM_URL"
+          git fetch --no-tags upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "Already contains upstream main." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-parse --short upstream/main)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge
+        id: merge
+        if: steps.upstream.outputs.new == 'true'
+        run: |
+          if git merge --no-edit upstream/main; then
+            echo "clean=true" >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort
+            echo "clean=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Regenerate and test
+        id: test
+        if: steps.merge.outputs.clean == 'true'
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD":/src -w /src "$SWIFT_IMAGE" \
+            bash -c "swift run generate-swift-format && swift test"
+
+      - name: Commit regenerated sources
+        if: steps.merge.outputs.clean == 'true'
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" .
+          git add -A Sources Documentation
+          git diff --cached --quiet || git commit -m "Regenerate after merging upstream"
+
+      - name: Push to main
+        if: steps.merge.outputs.clean == 'true' && steps.test.outcome == 'success'
+        run: |
+          git push origin HEAD:main
+          echo "Merged upstream ${{ steps.upstream.outputs.sha }} into main." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open a pull request for a merge that needs a person
+        if: steps.upstream.outputs.new == 'true' && (steps.merge.outputs.clean != 'true' || steps.test.outcome != 'success')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ steps.merge.outputs.clean }}" = "true" ]; then
+            # The merge is done but the tests fail: publish the merged state.
+            git push --force origin "HEAD:$SYNC_BRANCH"
+            reason="merged cleanly, but \`swift test\` fails"
+          else
+            # Conflicts: publish upstream's main, and let the pull request show them.
+            git push --force origin "upstream/main:refs/heads/$SYNC_BRANCH"
+            reason="conflicts with main"
+          fi
+          if [ -z "$(gh pr list --head "$SYNC_BRANCH" --base main --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head "$SYNC_BRANCH" \
+              --title "Merge upstream ${{ steps.upstream.outputs.sha }}" \
+              --body "Upstream \`main\` at ${{ steps.upstream.outputs.sha }} $reason. Finish the merge locally: \`git fetch upstream && git merge upstream/main\`, then \`swift run generate-swift-format\` and \`swift test\`."
+          fi
+          echo "Upstream ${{ steps.upstream.outputs.sha }} $reason; see the pull request." >> "$GITHUB_STEP_SUMMARY"
