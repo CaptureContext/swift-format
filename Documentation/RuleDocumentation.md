@@ -93,6 +93,7 @@ Here's the list of available rules:
 - [trailing-closures](#trailing-closures)
 - [trailing-operator](#trailing-operator)
 - [trailing-whitespace](#trailing-whitespace)
+- [type-layout](#type-layout)
 - [type-names-should-be-capitalized](#type-names-should-be-capitalized)
 - [type-on-the-left](#type-on-the-left)
 - [use-early-exits](#use-early-exits)
@@ -1802,6 +1803,47 @@ part of the comment; both are left alone. A line comment's trailing whitespace i
 Format: Removes the whitespace.
 
 `trailing-whitespace` rule can format your code automatically.
+
+### type-layout
+
+A type's members come in a fixed order: operator implementations, stored properties,
+initializers, computed properties, then methods.
+
+Guide: type-layout (swift-style declarations › Type declarations).
+
+```swift
+// ❌
+public struct Download {
+	public func cancel() {}
+
+	public var url: URL
+}
+
+// ✅
+public struct Download {
+	public var url: URL
+
+	public func cancel() {}
+}
+```
+
+The order, in a struct, class, enum, actor or extension body:
+1. Operator implementations (`static func ==`).
+2. Stored properties, `static` ones included.
+3. Initializers, and in classes the method overrides after them (`override func layout()`).
+4. Computed properties.
+5. Methods, `hash(into:)` first.
+Nested types, type aliases, subscripts, `deinit` and `#if` blocks aren't placed. An enum
+starts with its cases: any member before a case is reported. A class that isn't `final`,
+`open`, or subclassed in the same file is reported too: whether it is meant for subclassing is
+the author's call.
+The order inside a group (plain before wrapped stored properties, access levels) is left to
+the author.
+
+Lint: Reports a member that comes after one of a later group. Moving members would move the
+comments and `MARK`s around them, so the reorder is left to the author.
+
+`type-layout` is a linter-only rule.
 
 ### type-names-should-be-capitalized
 

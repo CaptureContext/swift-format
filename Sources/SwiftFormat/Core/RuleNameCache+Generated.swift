@@ -98,6 +98,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(TrailingClosures.self): "trailing-closures",
   ObjectIdentifier(TrailingOperator.self): "trailing-operator",
   ObjectIdentifier(TrailingWhitespace.self): "trailing-whitespace",
+  ObjectIdentifier(TypeLayout.self): "type-layout",
   ObjectIdentifier(TypeNamesShouldBeCapitalized.self): "type-names-should-be-capitalized",
   ObjectIdentifier(TypeOnTheLeft.self): "type-on-the-left",
   ObjectIdentifier(UseEarlyExits.self): "use-early-exits",

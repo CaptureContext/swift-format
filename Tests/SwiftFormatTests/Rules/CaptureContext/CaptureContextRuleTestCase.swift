@@ -100,6 +100,7 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			TrailingClosures.ruleName,
 			ClosureTypes.ruleName,
 			StructInitializers.ruleName,
+			TypeLayout.ruleName,
 		]
 		return captureContextRuleNames.subtracting(forkAdded)
 	}

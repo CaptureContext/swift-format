@@ -97,6 +97,7 @@
     "trailing-closures": true,
     "trailing-operator": true,
     "trailing-whitespace": true,
+    "type-layout": true,
     "type-names-should-be-capitalized": true,
     "type-on-the-left": true,
     "use-early-exits": false,
@@ -196,6 +197,7 @@ public static let aliases: [String: String] = [
     "TrailingClosures": "trailing-closures",
     "TrailingOperator": "trailing-operator",
     "TrailingWhitespace": "trailing-whitespace",
+    "TypeLayout": "type-layout",
     "TypeNamesShouldBeCapitalized": "type-names-should-be-capitalized",
     "TypeOnTheLeft": "type-on-the-left",
     "UseEarlyExits": "use-early-exits",
@@ -261,6 +263,7 @@ public static let captureContextRules: Set<String> = [
     "trailing-closures",
     "trailing-operator",
     "trailing-whitespace",
+    "type-layout",
     "type-on-the-left",
     "weak-captures",
   ]

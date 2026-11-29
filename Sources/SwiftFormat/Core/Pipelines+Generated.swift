@@ -111,6 +111,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(NoLeadingUnderscores.visit, for: node)
     visitIfEnabled(ResponsibilityNames.visit, for: node)
     visitIfEnabled(SPIInternals.visit, for: node)
+    visitIfEnabled(TypeLayout.visit, for: node)
     visitIfEnabled(TypeNamesShouldBeCapitalized.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     return .visitChildren
@@ -124,6 +125,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: NoLeadingUnderscores.self, for: node)
     onVisitPost(rule: ResponsibilityNames.self, for: node)
     onVisitPost(rule: SPIInternals.self, for: node)
+    onVisitPost(rule: TypeLayout.self, for: node)
     onVisitPost(rule: TypeNamesShouldBeCapitalized.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
   }
@@ -235,6 +237,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(ReducerNameSuffix.visit, for: node)
     visitIfEnabled(ResponsibilityNames.visit, for: node)
     visitIfEnabled(SPIInternals.visit, for: node)
+    visitIfEnabled(TypeLayout.visit, for: node)
     visitIfEnabled(TypeNamesShouldBeCapitalized.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
     return .visitChildren
@@ -250,6 +253,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: ReducerNameSuffix.self, for: node)
     onVisitPost(rule: ResponsibilityNames.self, for: node)
     onVisitPost(rule: SPIInternals.self, for: node)
+    onVisitPost(rule: TypeLayout.self, for: node)
     onVisitPost(rule: TypeNamesShouldBeCapitalized.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
   }
@@ -479,11 +483,13 @@ class LintPipeline: SyntaxVisitor {
   override func visit(_ node: MemberBlockSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(AmbiguousTrailingClosureOverload.visit, for: node)
     visitIfEnabled(NoEmptyLinesOpeningClosingBraces.visit, for: node)
+    visitIfEnabled(TypeLayout.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: MemberBlockSyntax) {
     onVisitPost(rule: AmbiguousTrailingClosureOverload.self, for: node)
     onVisitPost(rule: NoEmptyLinesOpeningClosingBraces.self, for: node)
+    onVisitPost(rule: TypeLayout.self, for: node)
   }
 
   override func visit(_ node: OptionalBindingConditionSyntax) -> SyntaxVisitorContinueKind {
