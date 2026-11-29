@@ -38,6 +38,7 @@ Here's the list of available rules:
 - [final-newline](#final-newline)
 - [fully-indirect-enum](#fully-indirect-enum)
 - [function-declarations](#function-declarations)
+- [function-references](#function-references)
 - [generic-declarations](#generic-declarations)
 - [group-numeric-literals](#group-numeric-literals)
 - [guard-complex-else-block](#guard-complex-else-block)
@@ -686,6 +687,30 @@ Format: Gives each parameter its own line one level in, and `)` its own line, wi
 and return type after it.
 
 `function-declarations` rule can format your code automatically.
+
+### function-references
+
+When a closure only forwards its parameters to an initializer or a static function, pass that
+function instead: `.map(Item.init)`, `child: ToolbarFeature.init`.
+
+Guide: function-references (swift-style calls-and-operators › Calls).
+
+```swift
+let items: [Item] = records.map { record in Item(record) } // ❌
+let items: [Item] = records.map(Item.init) // ✅
+```
+
+Reported for a closure, passed as an argument or trailing, whose body is one call to a type
+(`Item(…)`, `Item.init(…)`, `Item.make(…)`) taking exactly the closure's parameters, in order,
+with nothing else in the body: no capture list, `try`, `await`, chained member or trailing
+closure. A call on an instance (`viewModel.update($0)`, or an unqualified `update($0)`, which
+may be a method on `self`) is left out: a reference to it captures the instance.
+
+Lint: Reports the closure. Replacing it can change which overload is picked (`.init` with
+several matching initializers) and drops the argument's label for a trailing closure, so the
+reference is the author's to write.
+
+`function-references` is a linter-only rule.
 
 ### generic-declarations
 

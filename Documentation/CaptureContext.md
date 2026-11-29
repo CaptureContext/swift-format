@@ -84,7 +84,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | explicit-access-control | format | `explicit-access-control`: writes `internal` where it is the default; members of a `public`/`private` extension are a warning |
 | explicit-self | not started | warning candidate for initializer assignments; members next to `super` need name resolution |
 | extension-generic-constraints | format | `extension-generic-constraints`: `extension [Tab]` → `extension Array where Element == Tab` |
-| function-references | not started | warning candidate (a closure that only forwards its parameters); the rewrite changes overload resolution |
+| function-references | lint | `function-references`: a closure whose body is one call to a type's initializer or static function, taking the closure's parameters in order; the rewrite can change the overload picked, and a call on an instance captures it |
 | generic-declarations | format | `generic-declarations`: a list of plain names past the measure (names + longest name > 8) or the line limit gets a line per name; a composition constraint, or a `where` clause next to list constraints, moves every list constraint to the `where` clause, one per line, with `{` on its own line. `function-declarations` puts a generic function's single parameter on its own line unless the whole function is one line |
 | golden-path | not supported | restructuring control flow depends on what the code does; upstream `UseEarlyExits` is off |
 | guard-groups | not supported | logical grouping |
@@ -101,7 +101,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | weak-captures | lint, partly | `weak-captures`: `self?.` in two or more statements; whether a closure should capture weakly needs types |
 | trailing-closures | format, partly | `trailing-closures`: moves an unlabeled last closure out of the parentheses; a labeled one only with `move-labeled-closures:true`, else a warning; the mixed form and conditions are warnings |
 
-29 format (3 partly), 16 lint (4 partly), 3 not started, 2 not supported. trailing-closures is a page added after the first 49.
+29 format (3 partly), 17 lint (4 partly), 2 not started, 2 not supported. trailing-closures is a page added after the first 49.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,
