@@ -9,7 +9,7 @@ bypasses the printer.
 
 ## How the fork relates to the guide
 
-Decided by the user 2026-11-28; every rule follows these.
+Every rule follows these.
 
 - The guide's text and examples are the reference for the tool, never the other way round. Notes
   in the guide that mention tool thresholds are implementation details, not reference.
@@ -175,7 +175,7 @@ Recorded in code in `Sources/SwiftFormat/API/Configuration+CaptureContext.swift`
 
 ## Guard layout
 
-Decided 2026-11-28, revised with the user the same day. The formatter rewrites a guard only when
+The formatter rewrites a guard only when
 its shape is wrong; where more than one shape is acceptable it keeps the one the author wrote.
 Which of two valid shapes reads better depends on the code around the guard (neighbouring guards
 of the same kind, their lengths, logical groups), which syntax can't tell, so it isn't inferred.
@@ -707,7 +707,7 @@ Placeholders (`{ ... }`, `...`, `// body`) are replaced with code that parses.
   - 31 only gain `internal` on a file-scope declaration (`let spacing: CGFloat = isCompact ? 4 : 8`).
     The guide's examples elide access control; in production code the result is what
     explicit-access-control asks for.
-  - 8 are laid out by rules the user kept on 2026-11-28, and each output is a shape the guide shows
+  - 8 are laid out by rules kept on purpose, and each output is a shape the guide shows
     as correct:
     - function-declarations (6), for example `internal init(title: String, count: Int)` with one
       parameter per line;
