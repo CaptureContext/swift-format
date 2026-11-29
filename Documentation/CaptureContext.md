@@ -99,8 +99,9 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | type-layout | not started | warning candidate: member order and non-`final` classes; reordering members moves comments and groups |
 | type-on-the-left | format | `type-on-the-left`: `T(…)`/`T.member` after `: T` becomes `.init(…)`/`.member`; without an annotation, `explicit-property-type` reports |
 | weak-captures | lint, partly | `weak-captures`: `self?.` in two or more statements; whether a closure should capture weakly needs types |
+| trailing-closures | format, partly | `trailing-closures`: moves an unlabeled last closure out of the parentheses; a labeled one only with `move-labeled-closures:true`, else a warning; the mixed form and conditions are warnings |
 
-27 format (3 partly), 14 lint (3 partly), 6 not started, 2 not supported.
+28 format (4 partly), 14 lint (3 partly), 6 not started, 2 not supported. trailing-closures is a page added after the first 49.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,
@@ -332,6 +333,61 @@ tab width; a shape fits when it is within both. Guards use the same limit.
 In arx-browser the rules would break 33,436 calls and 1,115 signatures, in about 2,000 files;
 about 25,400 calls by their labels, the rest by length or because a call inside them breaks.
 The 15,141 calls with two labeled arguments among them are now reported instead of broken. `nested-call-hugging` warns on 233 calls.
+
+## Trailing closures
+
+`trailing-closures` (trailing-closures.md) moves the closures at the end of a call's arguments out
+of the parentheses: the first without its label, each later one with its own on the line that
+closes the one before. Empty parentheses go.
+
+```swift
+withAnimation(duration: .seconds(1), body: {
+	text = "\(count + 1)"
+}, completion: {
+	print("animation finished")
+})
+→
+withAnimation(duration: .seconds(1)) {
+	text = "\(count + 1)"
+} completion: {
+	print("animation finished")
+}
+```
+
+Closures stay inside the parentheses in the condition of `if`, `guard`, `while` and `repeat`, a
+`for … in` sequence and a `switch` subject (outside any parentheses, brackets or closure there);
+when a non-closure argument follows them; and in a call written one argument per line, for a
+one-line closure with a label (`uniquingKeysWith: { first, _ in first }`). A function reference
+isn't a closure.
+
+Moving the first closure drops its label. Swift then binds the trailing closure by a forward scan,
+which can pick an earlier defaulted closure parameter than the label named (`f(onStart: (() ->
+Void)? = nil, onEnd: (() -> Void)? = nil)`: `f(onEnd: {})` and `f {}` differ), and syntax can't see
+the declaration. So:
+
+| Case | What happens |
+| --- | --- |
+| First closure without a label (`tabs.map({ $0.title })`, `f(x, { … })`) | format: moved, no label lost |
+| First closure with a label (`run(after: 2, perform: { … })`) | warning; moved with `move-labeled-closures:true` |
+| Only the last of several closures trailing (`body: { … }) { … }`) | warning: the trailing one's label isn't written anywhere |
+| A later closure without a label (`f({ … }, { … })`) | warning, same reason |
+| A trailing closure in a condition (`if items.contains { $0.isPinned } {`) | warning: the label to restore isn't known |
+| A multiline closure that would change indentation (one argument per line), a comment between closures | warning |
+
+The parameter is set per project or per region:
+
+```json
+{ "ruleParameters": { "trailing-closures": { "move-labeled-closures": true } } }
+```
+
+```swift
+// format:adjust trailing-closures move-labeled-closures:true
+```
+
+The rule runs before the layout rules (a built-in priority, which `rulePriorities` overrides), so
+argument-layout lays out the call it leaves. argument-layout neither counts nor measures the
+closures at the end of a call, so it no longer breaks `body: { … }, completion: { … }` into
+labeled arguments.
 
 ## Operator chains
 
