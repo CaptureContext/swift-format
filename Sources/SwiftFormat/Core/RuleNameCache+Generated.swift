@@ -86,6 +86,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(ResponsibilityNames.self): "responsibility-names",
   ObjectIdentifier(ReturnVoidInsteadOfEmptyTuple.self): "return-void-instead-of-empty-tuple",
   ObjectIdentifier(SPIInternals.self): "spi-internals",
+  ObjectIdentifier(StructInitializers.self): "struct-initializers",
   ObjectIdentifier(SwiftTestingNamingConventions.self): "swift-testing-naming-conventions",
   ObjectIdentifier(SwiftUIStateQualified.self): "swiftui-state-qualified",
   ObjectIdentifier(SwitchCaseLayout.self): "switch-case-layout",

@@ -577,6 +577,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(NoBlockComments.visit, for: node)
     visitIfEnabled(OperatorLayout.visit, for: node)
     visitIfEnabled(OrderedImports.visit, for: node)
+    visitIfEnabled(StructInitializers.visit, for: node)
     visitIfEnabled(SwitchCaseLayout.visit, for: node)
     visitIfEnabled(SwitchCaseSeparation.visit, for: node)
     visitIfEnabled(TabIndentation.visit, for: node)
@@ -618,6 +619,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: NoBlockComments.self, for: node)
     onVisitPost(rule: OperatorLayout.self, for: node)
     onVisitPost(rule: OrderedImports.self, for: node)
+    onVisitPost(rule: StructInitializers.self, for: node)
     onVisitPost(rule: SwitchCaseLayout.self, for: node)
     onVisitPost(rule: SwitchCaseSeparation.self, for: node)
     onVisitPost(rule: TabIndentation.self, for: node)
@@ -843,6 +845,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "ordered-imports", rewrite: { OrderedImports(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "pattern-let", rewrite: { PatternLet(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "return-void-instead-of-empty-tuple", rewrite: { ReturnVoidInsteadOfEmptyTuple(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "struct-initializers", rewrite: { StructInitializers(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "swiftui-state-qualified", rewrite: { SwiftUIStateQualified(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "switch-case-layout", rewrite: { SwitchCaseLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "switch-case-separation", rewrite: { SwitchCaseSeparation(context: $0).rewrite($1) }),

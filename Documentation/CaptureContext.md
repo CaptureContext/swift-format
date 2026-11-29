@@ -93,7 +93,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | nested-call-hugging | format | `argument-layout` hugs the calls it breaks; `nested-call-hugging` hugs wrapped lone calls and reports three calls open on a line |
 | responsibility-names | lint | `responsibility-names`: `…Manager`, `…Helper`, `…Handler`, `…Coordinator` with a domain in front |
 | spi-internals | lint | `spi-internals`: `@_spi(Internals)` without `_`, `_` outside Internals; mirrors of public APIs aren't decidable |
-| struct-initializers | not started | warning candidate (defaults on stored properties, no explicit init); needs a decision on SwiftUI views and private structs |
+| struct-initializers | lint, partly | `struct-initializers`: warns on a stored property's default, a struct relying on the memberwise initializer, an extension initializer that assigns instead of calling `self.init`; fixes `name = value` to `self.name = value` in an initializer. Wrapped (`@State`, `@Dependency`, …), `private` and `let`-with-value properties, `private` structs and macro-attributed structs are left out |
 | switch-true | lint | `switch-true`: every case tests one value; whether an `if` chain should switch is judgement |
 | ternary-switch | lint, partly | `ternary-nesting` reports nested ternaries; an `if` chain of three or more is a warning candidate |
 | type-layout | not started | warning candidate: member order and non-`final` classes; reordering members moves comments and groups |
@@ -101,7 +101,7 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | weak-captures | lint, partly | `weak-captures`: `self?.` in two or more statements; whether a closure should capture weakly needs types |
 | trailing-closures | format, partly | `trailing-closures`: moves an unlabeled last closure out of the parentheses; a labeled one only with `move-labeled-closures:true`, else a warning; the mixed form and conditions are warnings |
 
-29 format (4 partly), 14 lint (3 partly), 5 not started, 2 not supported. trailing-closures is a page added after the first 49.
+29 format (4 partly), 15 lint (4 partly), 4 not started, 2 not supported. trailing-closures is a page added after the first 49.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
 opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,

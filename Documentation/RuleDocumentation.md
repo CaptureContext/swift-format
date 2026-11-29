@@ -81,6 +81,7 @@ Here's the list of available rules:
 - [responsibility-names](#responsibility-names)
 - [return-void-instead-of-empty-tuple](#return-void-instead-of-empty-tuple)
 - [spi-internals](#spi-internals)
+- [struct-initializers](#struct-initializers)
 - [swift-testing-naming-conventions](#swift-testing-naming-conventions)
 - [swiftui-state-qualified](#swiftui-state-qualified)
 - [switch-case-layout](#switch-case-layout)
@@ -1461,6 +1462,44 @@ new API by its syntax, and isn't checked.
 Lint: Reports the declaration; a rename is the author's.
 
 `spi-internals` is a linter-only rule.
+
+### struct-initializers
+
+A struct has an explicit initializer taking every property, with the defaults there instead of
+on the stored properties, and it assigns through `self`.
+
+Guide: struct-initializers (swift-style declarations › Structs).
+
+```swift
+// ❌
+public struct Profile {
+	public var name: String = ""
+}
+
+// ✅
+public struct Profile {
+	public var name: String
+
+	public init(name: String = "") {
+		self.name = name
+	}
+}
+```
+
+Checked for structs that aren't `private` or `fileprivate` and carry no macro attribute
+(`@ObservableState`, `@DependencyClient`, … generate members). Among their stored instance
+properties, these are left out: a property with a wrapper (`@SwiftUI.State` keeps its inline
+default and stays out of the initializer; other wrappers own their storage too), a `let` with a
+value (a constant, not a parameter), and a `private` or `fileprivate` one.
+
+- Lint: a stored property with a default; a struct without an initializer of its own when a
+  property needs one; an initializer in an extension that assigns properties itself instead of
+  calling `self.init(…)`. Moving a default or writing an initializer changes the type's API,
+  which is the author's call.
+- Format: `name = value` at the top level of an initializer becomes `self.name = value` when
+  `name` is a stored property and nothing before it in the initializer declares that name.
+
+`struct-initializers` rule can format your code automatically.
 
 ### swift-testing-naming-conventions
 

@@ -19,13 +19,14 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 
 	/// Avoid: A long closure type on one line
 	func testAvoidALongClosureTypeOnOneLine() {
-		assertFormats("""
+		let source: String = """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (Store<State, Action>, ObservationContext, AnyCancellable?) async -> Void
 			) {
 				___
 			}
-			""", """
+			"""
+		assertFormats(source, """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (
 					Store<State, Action>,
@@ -36,18 +37,20 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 				___
 			}
 			""")
+		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
 	/// Avoid: Parameters aligned under the opening parenthesis
 	func testAvoidParametersAlignedUnderTheOpeningParenthesis() {
-		assertFormats("""
+		let source: String = """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (Store<State, Action>,
 				                                           ObservationContext) async -> Void
 			) {
 				___
 			}
-			""", """
+			"""
+		assertFormats(source, """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (
 					Store<State, Action>,
@@ -57,11 +60,12 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 				___
 			}
 			""")
+		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
 	/// Avoid: The list closed on the last parameter's line
 	func testAvoidTheListClosedOnTheLastParameterSLine() {
-		assertFormats("""
+		let source: String = """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (
 					Store<State, Action>,
@@ -69,7 +73,8 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 			) {
 				___
 			}
-			""", """
+			"""
+		assertFormats(source, """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (
 					Store<State, Action>,
@@ -79,11 +84,12 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 				___
 			}
 			""")
+		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
 	/// Avoid: Attributes broken away from the parameter list
 	func testAvoidAttributesBrokenAwayFromTheParameterList() {
-		assertFormats("""
+		let source: String = """
 			public func withObservation(
 				operation: @escaping
 					@Sendable
@@ -92,7 +98,8 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 			) {
 				___
 			}
-			""", """
+			"""
+		assertFormats(source, """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (
 					Store<State, Action>,
@@ -102,18 +109,20 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 				___
 			}
 			""")
+		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
 	/// Avoid: The parameter list moved under the attributes
 	func testAvoidTheParameterListMovedUnderTheAttributes() {
-		assertFormats("""
+		let source: String = """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor
 				(Store<State, Action>, ObservationContext) async -> Void
 			) {
 				___
 			}
-			""", """
+			"""
+		assertFormats(source, """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (
 					Store<State, Action>,
@@ -123,18 +132,20 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 				___
 			}
 			""")
+		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
 	/// Avoid: The result moved to a line of its own
 	func testAvoidTheResultMovedToALineOfItsOwn() {
-		assertFormats("""
+		let source: String = """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (Store<State, Action>, ObservationContext)
 				async -> Void
 			) {
 				___
 			}
-			""", """
+			"""
+		assertFormats(source, """
 			public func withObservation(
 				operation: @escaping @Sendable @MainActor (
 					Store<State, Action>,
@@ -144,11 +155,12 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 				___
 			}
 			""")
+		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
 	/// Avoid: A tuple result wrapped without its own list
 	func testAvoidATupleResultWrappedWithoutItsOwnList() {
-		assertFormats("""
+		let source: String = """
 			public func withTransfer(
 				operation: @escaping @Sendable (
 					TransferRequest,
@@ -158,7 +170,8 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 			) {
 				___
 			}
-			""", """
+			"""
+		assertFormats(source, """
 			public func withTransfer(
 				operation: @escaping @Sendable (
 					TransferRequest,
@@ -171,6 +184,7 @@ final class ClosureTypesTests: CaptureContextRuleTestCase {
 				___
 			}
 			""")
+		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
 	/// Prefer: A short closure type on one line
