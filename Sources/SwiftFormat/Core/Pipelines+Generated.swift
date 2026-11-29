@@ -415,6 +415,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(IfExpressionAssignment.visit, for: node)
     visitIfEnabled(IfMultilineConditions.visit, for: node)
     visitIfEnabled(NoParensAroundConditions.visit, for: node)
+    visitIfEnabled(SwitchTrue.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: IfExprSyntax) {
@@ -422,6 +423,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: IfExpressionAssignment.self, for: node)
     onVisitPost(rule: IfMultilineConditions.self, for: node)
     onVisitPost(rule: NoParensAroundConditions.self, for: node)
+    onVisitPost(rule: SwitchTrue.self, for: node)
   }
 
   override func visit(_ node: InfixOperatorExprSyntax) -> SyntaxVisitorContinueKind {

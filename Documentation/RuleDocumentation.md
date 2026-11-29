@@ -1666,8 +1666,11 @@ default: "Items"
 }
 ```
 
-Whether an `if` chain should become `switch true` depends on how related its conditions are,
-and isn't checked.
+An `if` chain that chooses a value with three or more conditions is reported too: `if`, two or
+more `else if` and a final `else`, every branch one expression or `return`, the chain being the
+value itself (the only statement of a getter, a closure or a function with a result, or the
+value of an `if` expression). A chain whose branches do things isn't checked: how related its
+conditions are is the author's call.
 
 Lint: Reports the switch; `==` may not be pattern matching for every type, so it isn't rewritten.
 
