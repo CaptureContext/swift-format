@@ -22,6 +22,11 @@ import SwiftSyntax
 /// the code above it. The first line of a scope, a line that continues an expression, an attribute
 /// and a compiler directive are exempt.
 ///
+/// Directive comments (`// format:…`, `// swift-format-ignore…`) don't count as comments: none is
+/// reported, and lines are judged as if they weren't there, so a comment under a directive is
+/// measured against the code above the directive. A directive written after code on its line is
+/// left out of that line too.
+///
 /// Lint: Reports the comment line. Not yet a format rule: it reads lines, and its exemptions are
 /// written as line prefixes and suffixes rather than syntax.
 @_spi(Rules)
@@ -37,12 +42,19 @@ public final class CommentSpacing: SyntaxLintRule {
 		guard file.lines.count > 1 else { return .skipChildren }
 
 		for line in 2...file.lines.count {
-			guard !file.protectedLines.contains(line), !file.protectedLines.contains(line - 1) else { continue }
+			guard !file.protectedLines.contains(line) else { continue }
 
 			let current: Substring = file.text(ofLine: line).map { $0.drop { $0.isWhitespace } } ?? ""
-			guard current.hasPrefix("//") else { continue }
+			guard current.hasPrefix("//"), !Self.isDirective(current) else { continue }
 
-			let previous: Substring = file.text(ofLine: line - 1).map { $0.drop { $0.isWhitespace } } ?? ""
+			// The line above, skipping directive lines.
+			var above: Int = line - 1
+			while above >= 1, Self.isDirective(file.text(ofLine: above).map { $0.drop { $0.isWhitespace } } ?? "") {
+				above -= 1
+			}
+			guard above >= 1, !file.protectedLines.contains(above) else { continue }
+
+			let previous: Substring = Self.withoutTrailingDirective(file.text(ofLine: above).map { $0.drop { $0.isWhitespace } } ?? "")
 			guard
 				!previous.isEmpty,
 				!previous.hasPrefix("//"),
@@ -58,5 +70,25 @@ public final class CommentSpacing: SyntaxLintRule {
 		}
 
 		return .skipChildren
+	}
+
+	/// A `// format:` or `// swift-format-ignore` comment, the line's text from `//`.
+	internal static func isDirective(_ text: Substring) -> Bool {
+		guard text.hasPrefix("//"), !text.hasPrefix("///") else { return false }
+		let body: Substring = text.dropFirst(2).drop { $0.isWhitespace }
+		return body.hasPrefix("format:") || body.hasPrefix("swift-format-ignore")
+	}
+
+	/// The line without a directive comment after its code: `run() // format:disable:this x`.
+	private static func withoutTrailingDirective(_ text: Substring) -> Substring {
+		guard
+			let range = text.range(of: "//"),
+			range.lowerBound != text.startIndex,
+			isDirective(text[range.lowerBound...])
+		else { return text }
+
+		var code: Substring = text[..<range.lowerBound]
+		while code.last?.isWhitespace == true { code = code.dropLast() }
+		return code
 	}
 }

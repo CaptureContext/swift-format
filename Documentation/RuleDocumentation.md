@@ -447,6 +447,11 @@ A comment that starts a block of comments, a documentation comment included, sta
 the code above it. The first line of a scope, a line that continues an expression, an attribute
 and a compiler directive are exempt.
 
+Directive comments (`// format:…`, `// swift-format-ignore…`) don't count as comments: none is
+reported, and lines are judged as if they weren't there, so a comment under a directive is
+measured against the code above the directive. A directive written after code on its line is
+left out of that line too.
+
 Lint: Reports the comment line. Not yet a format rule: it reads lines, and its exemptions are
 written as line prefixes and suffixes rather than syntax.
 

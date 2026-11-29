@@ -66,3 +66,34 @@ final class FinalNewlineTests: CaptureContextRuleTestCase {
 		XCTAssertEqual(lines(FinalNewline.self, in: "let value: Int = 0\n"), [])
 	}
 }
+
+final class CommentSpacingDirectiveTests: CaptureContextRuleTestCase {
+	func testDirectiveCommentsAreNotComments() {
+		let source: String = """
+			internal func run() {
+				let value: Int = condition ?
+					first :
+					second
+				// format:restore last
+				let other: Int = 1
+				// format:disable:next argument-layout
+				call(a: 1, b: 2)
+				// swift-format-ignore: argument-layout
+				call(a: 1, b: 2)
+				// format:adjust argument-layout inline-labeled-arguments:2
+				// A note under a directive.
+				call(a: 1, b: 2)
+				call(a: 1, b: 2) // format:disable:this argument-layout
+				// A note after a trailing directive.
+				call(a: 1, b: 2)
+
+				// A note after a blank line.
+				// format:disable:next argument-layout
+				call(a: 1, b: 2)
+			}
+			"""
+
+		// Lines 12 and 15 are judged as if the directives weren't there: a note right after code.
+		XCTAssertEqual(lines(CommentSpacing.self, in: source), [12, 15])
+	}
+}
