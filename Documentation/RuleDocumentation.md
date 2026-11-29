@@ -678,6 +678,8 @@ For a function or initializer whose parameters are all on the line of `(`:
 - Except at most three parameters whose internal names have one to three characters, when the
   signature fits: `(_ a: Int, _ b: Int)` and `(lhs: Self, rhs: Self)` stay, `(title: String,
   count: Int)` doesn't. See `hasShortParameterNames`.
+- A generic function or initializer puts even one parameter on its own line, unless the whole
+  declaration is on one line (`func id<T>(_ value: T) -> T { value }`).
 A signature already written one parameter per line stays so.
 
 Format: Gives each parameter its own line one level in, and `)` its own line, with the effects
@@ -713,7 +715,13 @@ names plus the longest name's length, at most 8 (`<A, B, C>` is 4, `<Arg1, Arg2>
 that passes stays as the author wrote it, on one line or one name per line. A list with a
 constraint is left alone.
 
-Format: Gives each name its own line one level in, and `>` its own line.
+Constraints: a simple one (`<Arg: Equatable>`) stays in the list. When a constraint in the list
+is a composition (`<Arg: Equatable & Sendable>`), or the declaration also has a `where`
+clause, every constraint in the list moves to the `where` clause, one per line, with `{` on a
+line of its own. For functions and initializers; parameter packs are left alone.
+
+Format: Gives each name its own line one level in, and `>` its own line. Moves the
+constraints, which declares the same generic signature.
 
 `generic-declarations` rule can format your code automatically.
 

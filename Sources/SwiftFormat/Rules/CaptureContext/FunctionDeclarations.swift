@@ -28,6 +28,8 @@ import SwiftSyntax
 /// - Except at most three parameters whose internal names have one to three characters, when the
 ///   signature fits: `(_ a: Int, _ b: Int)` and `(lhs: Self, rhs: Self)` stay, `(title: String,
 ///   count: Int)` doesn't. See `hasShortParameterNames`.
+/// - A generic function or initializer puts even one parameter on its own line, unless the whole
+///   declaration is on one line (`func id<T>(_ value: T) -> T { value }`).
 /// A signature already written one parameter per line stays so.
 ///
 /// Format: Gives each parameter its own line one level in, and `)` its own line, with the effects
@@ -37,6 +39,8 @@ public final class FunctionDeclarations: SyntaxFormatRule {
 	public override class var ruleName: String { "function-declarations" }
 
 	public static let summary: String = "Put each parameter on its own line: two or more parameters, or a signature past its line limit."
+
+	public static let genericSummary: String = "Put a generic function's parameter on its own line, unless the whole function is on one line."
 
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: FunctionDeclarationsCollector = .init(rule: self, tree: node)
@@ -84,16 +88,34 @@ private final class FunctionDeclarationsCollector: SyntaxVisitor {
 		let fits: Bool = signatureText.map { measure.fits(length: $0.count, indentation: indentation, elements: count) } ?? true
 		let fitsUnscaled: Bool = signatureText.map { measure.fits(length: $0.count, indentation: indentation) } ?? true
 
-		let isForced: Bool = count >= 2 && !(fitsUnscaled && Self.hasShortParameterNames(signature.parameterClause))
+		let isForced: Bool = Self.isGenericWithBlockBody(declaration)
+			|| count >= 2 && !(fitsUnscaled && Self.hasShortParameterNames(signature.parameterClause))
 		let isTooLong: Bool = count >= 2 ? !fitsUnscaled : !fits
 
 		guard isForced || isTooLong else { return }
 
-		rule.diagnose("\(FunctionDeclarations.summary)", on: list.leftParen)
+		let message: String = count == 1 && !isTooLong ? FunctionDeclarations.genericSummary : FunctionDeclarations.summary
+		rule.diagnose("\(message)", on: list.leftParen)
 
 		if !list.holdsUnmovableContent {
 			edits.expand(list, unit: rule.context.indentationUnit)
 		}
+	}
+
+	/// A generic function or initializer puts even one parameter on its own line, unless the whole
+	/// declaration, body included, is on one line: `func id<T>(_ value: T) -> T { value }`.
+	private static func isGenericWithBlockBody(_ declaration: Syntax) -> Bool {
+		let body: CodeBlockSyntax?
+		if let function = declaration.as(FunctionDeclSyntax.self), function.genericParameterClause != nil {
+			body = function.body
+		} else if let initializer = declaration.as(InitializerDeclSyntax.self), initializer.genericParameterClause != nil {
+			body = initializer.body
+		} else {
+			return false
+		}
+
+		guard let body else { return false }
+		return declaration.trimmedDescription.contains(where: \.isNewline) && body.rightBrace.leadingTrivia.hasNewline
 	}
 
 	/// The exception to "two or more parameters go one per line", when the signature fits the

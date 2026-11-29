@@ -4,6 +4,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+import SwiftParser
 import SwiftSyntax
 
 /// A short list of plain generic parameters stays on one line; a longer one gets a line per
@@ -32,7 +33,13 @@ import SwiftSyntax
 /// that passes stays as the author wrote it, on one line or one name per line. A list with a
 /// constraint is left alone.
 ///
-/// Format: Gives each name its own line one level in, and `>` its own line.
+/// Constraints: a simple one (`<Arg: Equatable>`) stays in the list. When a constraint in the list
+/// is a composition (`<Arg: Equatable & Sendable>`), or the declaration also has a `where`
+/// clause, every constraint in the list moves to the `where` clause, one per line, with `{` on a
+/// line of its own. For functions and initializers; parameter packs are left alone.
+///
+/// Format: Gives each name its own line one level in, and `>` its own line. Moves the
+/// constraints, which declares the same generic signature.
 @_spi(Rules)
 public final class GenericDeclarations: SyntaxFormatRule {
 	public override class var ruleName: String { "generic-declarations" }
@@ -42,10 +49,35 @@ public final class GenericDeclarations: SyntaxFormatRule {
 	/// The most a one-line list may measure: the number of names plus the longest name's length.
 	public static let inlineMeasure: Int = 8
 
+	public static let constraintsSummary: String = "Move every constraint to the `where` clause, one per line, when one is complex or a `where` clause exists."
+
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
-		let collector: GenericDeclarationsCollector = .init(rule: self, tree: node)
-		collector.walk(node)
-		return isRewriting ? collector.edits.apply(to: node) : node
+		let mover: ConstraintMoveCollector = .init(rule: self)
+		mover.walk(node)
+
+		var tree: SourceFileSyntax = node
+		if isRewriting, !mover.moves.isEmpty {
+			tree = ConstraintMover(moves: mover.moves, unit: context.indentationUnit).visit(node)
+		}
+
+		let collector: GenericDeclarationsCollector = .init(rule: self, tree: tree)
+		collector.walk(tree)
+		return isRewriting ? collector.edits.apply(to: tree) : tree
+	}
+
+	/// Whether the list's constraints move to the `where` clause.
+	internal static func constraintsMove(
+		_ clause: GenericParameterClauseSyntax,
+		where whereClause: GenericWhereClauseSyntax?
+	) -> Bool {
+		let constrained: [GenericParameterSyntax] = clause.parameters.filter { $0.inheritedType != nil }
+		guard
+			!constrained.isEmpty,
+			clause.parameters.allSatisfy({ $0.specifier == nil }),
+			clause.genericWhereClause == nil
+		else { return false }
+
+		return whereClause != nil || constrained.contains { $0.inheritedType?.is(CompositionTypeSyntax.self) == true }
 	}
 
 	/// The number of names plus the longest name's length, for a list of plain names; nil when a
@@ -90,5 +122,113 @@ private final class GenericDeclarationsCollector: SyntaxVisitor {
 		}
 
 		return .visitChildren
+	}
+}
+
+/// Declarations whose list constraints move.
+private final class ConstraintMoveCollector: SyntaxVisitor {
+	let rule: GenericDeclarations
+	var moves: Set<SyntaxIdentifier> = []
+
+	init(rule: GenericDeclarations) {
+		self.rule = rule
+		super.init(viewMode: .sourceAccurate)
+	}
+
+	override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
+		check(node, node.genericParameterClause, node.genericWhereClause, body: node.body)
+		return .visitChildren
+	}
+
+	override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind {
+		check(node, node.genericParameterClause, node.genericWhereClause, body: node.body)
+		return .visitChildren
+	}
+
+	private func check(
+		_ node: some DeclSyntaxProtocol,
+		_ clause: GenericParameterClauseSyntax?,
+		_ whereClause: GenericWhereClauseSyntax?,
+		body: CodeBlockSyntax?
+	) {
+		guard
+			rule.shouldFormat(node),
+			let clause,
+			body != nil,
+			GenericDeclarations.constraintsMove(clause, where: whereClause)
+		else { return }
+
+		rule.diagnose("\(GenericDeclarations.constraintsSummary)", on: clause.leftAngle)
+		if !clause.parameters.contains(where: { $0.trailingTrivia.hasAnyComments || $0.leadingTrivia.hasAnyComments }) {
+			moves.insert(node.id)
+		}
+	}
+}
+
+/// Moves list constraints to a `where` clause laid out one requirement per line.
+private final class ConstraintMover: SyntaxRewriter {
+	let moves: Set<SyntaxIdentifier>
+	let unit: String
+
+	init(moves: Set<SyntaxIdentifier>, unit: String) {
+		self.moves = moves
+		self.unit = unit
+		super.init(viewMode: .sourceAccurate)
+	}
+
+	override func visit(_ node: FunctionDeclSyntax) -> DeclSyntax {
+		let indentation: String = node.firstToken(viewMode: .sourceAccurate)?.lineIndentation ?? ""
+		guard moves.contains(node.id), var result = super.visit(node).as(FunctionDeclSyntax.self), let clause = result.genericParameterClause, let body = result.body else { return super.visit(node) }
+
+		guard let moved = move(clause, result.genericWhereClause, indentation: indentation) else { return DeclSyntax(result) }
+		result.genericParameterClause = moved.clause
+		result.signature = result.signature.with(\.trailingTrivia, .space)
+		result.genericWhereClause = moved.whereClause
+		result.body = body.with(\.leftBrace, body.leftBrace.with(\.leadingTrivia, .newline + Trivia(indentation: indentation)))
+		return DeclSyntax(result)
+	}
+
+	override func visit(_ node: InitializerDeclSyntax) -> DeclSyntax {
+		let indentation: String = node.firstToken(viewMode: .sourceAccurate)?.lineIndentation ?? ""
+		guard moves.contains(node.id), var result = super.visit(node).as(InitializerDeclSyntax.self), let clause = result.genericParameterClause, let body = result.body else { return super.visit(node) }
+
+		guard let moved = move(clause, result.genericWhereClause, indentation: indentation) else { return DeclSyntax(result) }
+		result.genericParameterClause = moved.clause
+		result.signature = result.signature.with(\.trailingTrivia, .space)
+		result.genericWhereClause = moved.whereClause
+		result.body = body.with(\.leftBrace, body.leftBrace.with(\.leadingTrivia, .newline + Trivia(indentation: indentation)))
+		return DeclSyntax(result)
+	}
+
+	private func move(
+		_ clause: GenericParameterClauseSyntax,
+		_ existing: GenericWhereClauseSyntax?,
+		indentation: String
+	) -> (clause: GenericParameterClauseSyntax, whereClause: GenericWhereClauseSyntax)? {
+		var requirements: [String] = clause.parameters.compactMap { parameter in
+			parameter.inheritedType.map { "\(parameter.name.text): \($0.trimmedDescription)" }
+		}
+		requirements += existing?.requirements.map { $0.requirement.trimmedDescription } ?? []
+
+		let inner: String = indentation + unit
+		let text: String = "func f() where\n" + requirements.map { inner + $0 }.joined(separator: ",\n") + "\n" + indentation + "{}"
+		let parsed: SourceFileSyntax = Parser.parse(source: text)
+		guard
+			let function = parsed.statements.first?.item.as(FunctionDeclSyntax.self),
+			var whereClause = function.genericWhereClause,
+			!function.hasError
+		else { return nil }
+
+		whereClause.leadingTrivia = []
+		whereClause.trailingTrivia = []
+
+		let parameters: [GenericParameterSyntax] = clause.parameters.map { parameter in
+			var result: GenericParameterSyntax = parameter
+			result.colon = nil
+			result.inheritedType = nil
+			result.name = result.name.with(\.trailingTrivia, [])
+			return result
+		}
+		return (clause.with(\.parameters, GenericParameterListSyntax(parameters)), whereClause)
 	}
 }
