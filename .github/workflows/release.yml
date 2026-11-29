@@ -1,0 +1,319 @@
+name: Release
+
+# CaptureContext fork: builds unsigned swift-format executables for macOS and Linux and publishes
+# them as a GitHub release.
+#
+# Dispatch it from main with the version in Sources/swift-format/PrintVersion.swift. The release
+# gets one file per platform plus a checksum for each:
+#
+#   swift-format-universal-apple-darwin      macOS, Apple silicon and Intel
+#   swift-format-aarch64-apple-darwin
+#   swift-format-x86_64-apple-darwin
+#   swift-format-x86_64-unknown-linux-gnu    Linux, Swift runtime linked in
+#   swift-format-aarch64-unknown-linux-gnu
+#
+# The macOS files are ad-hoc signed, not notarized: fetched with curl or a tool manager they run as
+# they are; downloaded in a browser they are quarantined.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without a v prefix, for example 0.1.0
+        required: true
+        type: string
+      prerelease:
+        description: Mark the release as a pre-release
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  PRODUCT: swift-format
+
+jobs:
+  validate:
+    name: Validate release
+    runs-on: ubuntu-24.04
+    outputs:
+      release_sha: ${{ steps.release.outputs.release_sha }}
+      release_version: ${{ steps.release.outputs.release_version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Validate version and release commit
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_REPOSITORY" != "CaptureContext/swift-format" ]]; then
+            echo "Releases are published from CaptureContext/swift-format only." >&2
+            exit 1
+          fi
+
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Releases must be dispatched from the main branch." >&2
+            exit 1
+          fi
+
+          if [[ ! "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Release version must be plain semantic version such as 0.1.0." >&2
+            exit 1
+          fi
+
+          embedded_version=$(sed -nE 's/^let forkVersion: String = "([^"]+)"$/\1/p' Sources/swift-format/PrintVersion.swift)
+          if [[ -z "$embedded_version" ]]; then
+            echo "Could not read forkVersion." >&2
+            exit 1
+          fi
+          if [[ "$embedded_version" != "$RELEASE_VERSION" ]]; then
+            echo "Release $RELEASE_VERSION does not match forkVersion $embedded_version." >&2
+            exit 1
+          fi
+
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_VERSION" >/dev/null 2>&1; then
+            echo "Tag $RELEASE_VERSION already exists." >&2
+            exit 1
+          fi
+          if gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $RELEASE_VERSION already exists." >&2
+            exit 1
+          fi
+
+          echo "release_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          echo "release_version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
+
+  # swift-syntax is followed by branch, so every platform builds from one resolved snapshot.
+  resolve:
+    name: Resolve release dependencies
+    needs: validate
+    runs-on: macos-26
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.validate.outputs.release_sha }}
+
+      - name: Show Swift toolchain
+        run: swift --version
+
+      - name: Resolve dependencies
+        run: |
+          set -euo pipefail
+          swift package resolve
+          test -f Package.resolved
+
+      - name: Upload dependency snapshot
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-dependencies
+          path: Package.resolved
+          if-no-files-found: error
+          retention-days: 7
+
+  build-macos:
+    name: Build macOS ${{ matrix.architecture }}
+    needs:
+      - validate
+      - resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: aarch64
+            runner: macos-26
+          - architecture: x86_64
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      ARTIFACT: swift-format-${{ matrix.architecture }}-apple-darwin
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.validate.outputs.release_sha }}
+
+      - name: Download dependency snapshot
+        uses: actions/download-artifact@v8
+        with:
+          name: release-dependencies
+          path: .
+
+      - name: Show Swift toolchain
+        run: swift --version
+
+      - name: Verify dependency snapshot
+        run: swift package resolve --force-resolved-versions
+
+      - name: Test
+        run: swift test
+
+      - name: Build release executable
+        run: |
+          set -euo pipefail
+          swift build --configuration release --product "$PRODUCT"
+          mkdir -p dist
+          install -m 755 "$(swift build --configuration release --show-bin-path)/$PRODUCT" "dist/$ARTIFACT"
+
+      - name: Check the executable
+        env:
+          RELEASE_VERSION: ${{ needs.validate.outputs.release_version }}
+        run: |
+          set -euo pipefail
+          test "$("dist/$ARTIFACT" --version)" = "$RELEASE_VERSION"
+          printf 'struct A {\n\tvar a = 1\n}\n' > /tmp/sample.swift
+          "dist/$ARTIFACT" lint /tmp/sample.swift
+          (cd dist && shasum -a 256 "$ARTIFACT" > "$ARTIFACT.sha256")
+
+      - name: Upload architecture artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-macos-${{ matrix.architecture }}
+          path: |
+            dist/${{ env.ARTIFACT }}
+            dist/${{ env.ARTIFACT }}.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  build-linux:
+    name: Build Linux ${{ matrix.architecture }}
+    needs:
+      - validate
+      - resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: x86_64
+            runner: ubuntu-24.04
+          - architecture: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: swift:6.4-noble
+    timeout-minutes: 60
+    env:
+      ARTIFACT: swift-format-${{ matrix.architecture }}-unknown-linux-gnu
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.validate.outputs.release_sha }}
+
+      - name: Download dependency snapshot
+        uses: actions/download-artifact@v8
+        with:
+          name: release-dependencies
+          path: .
+
+      - name: Show Swift toolchain
+        run: swift --version
+
+      - name: Verify dependency snapshot
+        run: swift package resolve --force-resolved-versions
+
+      - name: Test
+        run: swift test
+
+      # The Swift runtime is linked in, so the executable runs on a machine without a toolchain.
+      - name: Build release executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift build --configuration release --product "$PRODUCT" --static-swift-stdlib
+          mkdir -p dist
+          install -m 755 "$(swift build --configuration release --show-bin-path)/$PRODUCT" "dist/$ARTIFACT"
+
+      - name: Check the executable
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.validate.outputs.release_version }}
+        run: |
+          set -euo pipefail
+          test "$("dist/$ARTIFACT" --version)" = "$RELEASE_VERSION"
+          printf 'struct A {\n\tvar a = 1\n}\n' > /tmp/sample.swift
+          "dist/$ARTIFACT" lint /tmp/sample.swift
+          (cd dist && sha256sum "$ARTIFACT" > "$ARTIFACT.sha256")
+
+      - name: Upload architecture artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-${{ matrix.architecture }}
+          path: |
+            dist/${{ env.ARTIFACT }}
+            dist/${{ env.ARTIFACT }}.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs:
+      - validate
+      - build-macos
+      - build-linux
+    runs-on: macos-26
+    permissions:
+      contents: write
+    steps:
+      - name: Download executables
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-*-*
+          path: dist
+          merge-multiple: true
+
+      - name: Build universal executable
+        run: |
+          set -euo pipefail
+          rm -f dist/Package.resolved
+          universal="dist/$PRODUCT-universal-apple-darwin"
+          xcrun lipo -create \
+            "dist/$PRODUCT-aarch64-apple-darwin" \
+            "dist/$PRODUCT-x86_64-apple-darwin" \
+            -output "$universal"
+          chmod 755 dist/"$PRODUCT"-*-apple-darwin dist/"$PRODUCT"-*-unknown-linux-gnu
+          xcrun lipo "$universal" -verify_arch arm64
+          xcrun lipo "$universal" -verify_arch x86_64
+          # Apple silicon runs only signed code. An ad-hoc signature is enough, and needs no identity.
+          codesign --force --sign - "$universal"
+          (cd dist && shasum -a 256 "$PRODUCT-universal-apple-darwin" > "$PRODUCT-universal-apple-darwin.sha256")
+
+      - name: Verify release bundle
+        env:
+          RELEASE_VERSION: ${{ needs.validate.outputs.release_version }}
+        run: |
+          set -euo pipefail
+          ls -l dist
+          (cd dist && shasum -a 256 --check ./*.sha256)
+          test "$("dist/$PRODUCT-universal-apple-darwin" --version)" = "$RELEASE_VERSION"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ needs.validate.outputs.release_sha }}
+          RELEASE_VERSION: ${{ needs.validate.outputs.release_version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "$PRERELEASE" == "true" ]]; then flags+=(--prerelease); fi
+          gh release create "$RELEASE_VERSION" dist/* \
+            --target "$RELEASE_SHA" \
+            --generate-notes \
+            --title "$RELEASE_VERSION" \
+            ${flags[@]+"${flags[@]}"}
