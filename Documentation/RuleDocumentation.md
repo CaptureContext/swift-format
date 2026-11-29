@@ -51,6 +51,7 @@ Here's the list of available rules:
 - [if-chain-separation](#if-chain-separation)
 - [if-expression-assignment](#if-expression-assignment)
 - [if-multiline-conditions](#if-multiline-conditions)
+- [inlinable-public-api](#inlinable-public-api)
 - [legacy-reduce-into](#legacy-reduce-into)
 - [legacy-view-store](#legacy-view-store)
 - [modifier-order](#modifier-order)
@@ -1039,6 +1040,35 @@ statements" (control-flow › Conditional statements).
 Lint: Reports the `if`. Extracting a named value is a rewrite of the code, not of its layout.
 
 `if-multiline-conditions` is a linter-only rule.
+
+### inlinable-public-api
+
+In a general-purpose package, public functions are `@inlinable`, and the internal members their
+bodies use are `@usableFromInline`.
+
+Guide: inlinable-public-api (swift-style declarations › General rules).
+
+```swift
+// ⚠️
+public func or(_ fallback: Wrapped) -> Wrapped { self ?? fallback }
+
+// ✅
+@inlinable
+public func or(_ fallback: Wrapped) -> Wrapped { self ?? fallback }
+```
+
+Opt-in: app code and feature modules don't need it. Turn it on in a package's `.swift-format`.
+
+- Lint: a `public` function, initializer, subscript or computed property with a body and
+  without `@inlinable` (or `@inline(__always)`, `@_transparent`, `@_alwaysEmitIntoClient`,
+  `@usableFromInline`). Adding `@inlinable` breaks the build when the body reaches something
+  that isn't `@usableFromInline`, so it's the author's to add. `open` members and `@objc` or
+  `dynamic` ones are left out.
+- Format: an internal member, in the same type or extension body, that an `@inlinable` body
+  names gets `@usableFromInline` on its own line. On an internal declaration the attribute
+  always compiles; at worst it is unneeded.
+
+`inlinable-public-api` rule can format your code automatically.
 
 ### legacy-reduce-into
 

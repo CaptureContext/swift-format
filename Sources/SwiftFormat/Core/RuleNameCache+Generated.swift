@@ -56,6 +56,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(IfChainSeparation.self): "if-chain-separation",
   ObjectIdentifier(IfExpressionAssignment.self): "if-expression-assignment",
   ObjectIdentifier(IfMultilineConditions.self): "if-multiline-conditions",
+  ObjectIdentifier(InlinablePublicAPI.self): "inlinable-public-api",
   ObjectIdentifier(LegacyReduceInto.self): "legacy-reduce-into",
   ObjectIdentifier(LegacyViewStore.self): "legacy-view-store",
   ObjectIdentifier(ModifierOrder.self): "modifier-order",

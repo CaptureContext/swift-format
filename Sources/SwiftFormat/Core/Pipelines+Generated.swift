@@ -582,6 +582,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(GuardSplitElseBlock.visit, for: node)
     visitIfEnabled(GuardTrivialElseBlock.visit, for: node)
     visitIfEnabled(GuardTwoLine.visit, for: node)
+    visitIfEnabled(InlinablePublicAPI.visit, for: node)
     visitIfEnabled(ModifierOrder.visit, for: node)
     visitIfEnabled(NestedCallHugging.visit, for: node)
     visitIfEnabled(NeverForceUnwrap.visit, for: node)
@@ -625,6 +626,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: GuardSplitElseBlock.self, for: node)
     onVisitPost(rule: GuardTrivialElseBlock.self, for: node)
     onVisitPost(rule: GuardTwoLine.self, for: node)
+    onVisitPost(rule: InlinablePublicAPI.self, for: node)
     onVisitPost(rule: ModifierOrder.self, for: node)
     onVisitPost(rule: NestedCallHugging.self, for: node)
     onVisitPost(rule: NeverForceUnwrap.self, for: node)
@@ -842,6 +844,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "guard-split-else-block", rewrite: { GuardSplitElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-trivial-else-block", rewrite: { GuardTrivialElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-two-line", rewrite: { GuardTwoLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "inlinable-public-api", rewrite: { InlinablePublicAPI(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "modifier-order", rewrite: { ModifierOrder(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "nested-call-hugging", rewrite: { NestedCallHugging(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "no-access-level-on-extension-declaration", rewrite: { NoAccessLevelOnExtensionDeclaration(context: $0).rewrite($1) }),
