@@ -12,7 +12,7 @@
 
 /// The fork's own version, separate from upstream's numbering. The Release workflow refuses to
 /// publish a version that differs from this one.
-let forkVersion: String = "0.1.0"
+let forkVersion: String = "0.2.0"
 
 func printVersionInformation() {
   print(forkVersion)
