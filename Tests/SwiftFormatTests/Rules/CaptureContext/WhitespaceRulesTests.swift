@@ -97,3 +97,25 @@ final class CommentSpacingDirectiveTests: CaptureContextRuleTestCase {
 		XCTAssertEqual(lines(CommentSpacing.self, in: source), [12, 15])
 	}
 }
+
+final class CommentSpacingSectionMarkTests: CaptureContextRuleTestCase {
+	func testASectionMarkStandsOffOnBothSides() {
+		let source: String = """
+			public struct Download {
+				// MARK: - Storage
+
+				public var url: URL
+
+				// MARK: - Actions
+				public func cancel() {}
+
+				// MARK: - Empty
+			}
+			"""
+
+		XCTAssertEqual(
+			findings(in: source, enabling: [CommentSpacing.ruleName]).map { "\($0.location?.line ?? 0): \($0.message.text)" },
+			["6: \(CommentSpacing.markSummary)"]
+		)
+	}
+}

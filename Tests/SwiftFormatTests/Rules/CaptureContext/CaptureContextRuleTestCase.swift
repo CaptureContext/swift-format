@@ -104,6 +104,7 @@ class CaptureContextRuleTestCase: LintOrFormatRuleTestCase {
 			FunctionReferences.ruleName,
 			ExplicitSelf.ruleName,
 			InlinablePublicAPI.ruleName,
+			TCAFeatureLayout.ruleName,
 		]
 		return captureContextRuleNames.subtracting(forkAdded)
 	}

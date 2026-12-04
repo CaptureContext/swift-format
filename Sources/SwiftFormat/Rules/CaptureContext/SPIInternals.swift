@@ -6,19 +6,26 @@
 
 import SwiftSyntax
 
-/// An API exposed through `@_spi(Internals)` takes a `_` or `__` prefix, and an underscored SPI is
-/// exposed through `@_spi(Internals)`.
+/// An API exposed through an SPI takes a `_` or `__` prefix, and the SPI's name says who it's for:
+/// `Internals` by default, `Private` for unstable workarounds our own libraries reach, or a purpose
+/// such as `Testing`. One declaration may sit behind several.
 ///
 /// Guide: spi-internals (swift-style fundamentals › Naming).
 ///
 /// ```swift
 /// // ⚠️
-/// @_spi(Internals) public func reduceWithoutObservation() {}
-/// @_spi(Private) public func _reduce() {}
+/// @_spi(Internals) public func updateWithoutObservation() {}
+/// @_spi(Extra) public func _update() {}
 ///
 /// // ✅
-/// @_spi(Internals) public func _reduce() {}
+/// @_spi(Internals) public func _update() {}
+/// @_spi(Private) public func _forceLayoutPass() {}
+/// @_spi(Internals) @_spi(Testing) public var _pendingActions: [Action]
 /// ```
+///
+/// Whether a purpose name fits is the author's call; only names that say nothing about the
+/// audience, such as `Extra`, `Misc` or `Helpers`, are reported. `Internal` is reported as a
+/// misspelling of `Internals`.
 ///
 /// A mirror is reported too: a function that isn't public, next to a public or underscored one in
 /// the same body, with the same parameter labels and types and that one's name plus a capitalized
@@ -29,6 +36,12 @@ import SwiftSyntax
 @_spi(Rules)
 public final class SPIInternals: SyntaxLintRule {
 	public override class var ruleName: String { "spi-internals" }
+
+	/// SPI names that say nothing about who the API is for.
+	internal static let vagueGroups: Set<String> = [
+		"Extra", "Extras", "Misc", "Other", "Others", "Custom", "Hidden", "Helpers", "Utils",
+		"Utilities", "Stuff", "Common", "General", "Internal", "SPI", "Spi",
+	]
 
 	public override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind { check(node.attributes, node.name) }
 
@@ -89,11 +102,12 @@ public final class SPIInternals: SyntaxLintRule {
 		}
 		guard !groups.isEmpty else { return .visitChildren }
 
-		let isUnderscored: Bool = name.text.hasPrefix("_")
-		if groups.contains("Internals"), !isUnderscored {
-			diagnose("Prefix `\(name.text)` with `_`: it is exposed through `@_spi(Internals)`.", on: name)
-		} else if !groups.contains("Internals"), isUnderscored {
-			diagnose("Expose `\(name.text)` through `@_spi(Internals)`.", on: name)
+		if !name.text.hasPrefix("_") {
+			diagnose("Prefix `\(name.text)` with `_`: it is exposed through `@_spi(\(groups[0]))`.", on: name)
+		}
+		for group in groups where Self.vagueGroups.contains(group) {
+			let suggestion: String = group == "Internal" ? "`Internals`" : "`Internals`, `Private` or a purpose such as `Testing`"
+			diagnose("Name the SPI of `\(name.text)` after who it's for: \(suggestion), not `\(group)`.", on: name)
 		}
 		return .visitChildren
 	}

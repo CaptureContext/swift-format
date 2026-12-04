@@ -4,6 +4,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+import SwiftParser
 import SwiftSyntax
 
 /// A struct has an explicit initializer taking every property, with the defaults there instead of
@@ -35,10 +36,19 @@ import SwiftSyntax
 ///
 /// - Lint: a stored property with a default; a struct without an initializer of its own when a
 ///   property needs one; an initializer in an extension that assigns properties itself instead of
-///   calling `self.init(…)`. Moving a default or writing an initializer changes the type's API,
-///   which is the author's call.
+///   calling `self.init(…)`.
 /// - Format: `name = value` at the top level of an initializer becomes `self.name = value` when
-///   `name` is a stored property and nothing before it in the initializer declares that name.
+///   `name` is a stored property and nothing before it in the initializer declares that name
+///   (`autofix` scope `self`).
+/// - Format: a struct that relies on the memberwise initializer gets the one the compiler would
+///   write, with the same access level, parameters, defaults and `@escaping` closures, after its
+///   stored properties; the defaults move from the properties to the parameters (`autofix` scope
+///   `memberwise`). It is written only when it can match: no property with a wrapper, `lazy` or a
+///   pattern, and every type written or a literal's. An optional `var` defaults to `nil`, as in
+///   the memberwise initializer. A property default in a struct that has an initializer stays a
+///   warning: moving it means editing that initializer.
+///
+/// Both `autofix` scopes (see `Autofix`) are on by default.
 @_spi(Rules)
 public final class StructInitializers: SyntaxFormatRule {
 	public override class var ruleName: String { "struct-initializers" }
@@ -54,8 +64,121 @@ public final class StructInitializers: SyntaxFormatRule {
 	public override func visit(_ node: SourceFileSyntax) -> SourceFileSyntax {
 		let collector: StructInitializersCollector = .init(rule: self, tree: node)
 		collector.walk(node)
-		guard isRewriting, !collector.selfFixes.isEmpty else { return node }
-		return StructInitializersRewriter(fixes: collector.selfFixes).visit(node)
+		guard isRewriting, !collector.selfFixes.isEmpty || !collector.plans.isEmpty else { return node }
+		return StructInitializersRewriter(fixes: collector.selfFixes, plans: collector.plans).visit(node)
+	}
+
+	/// One indentation level of the configuration.
+	fileprivate var indentationUnit: String {
+		switch context.configuration.indentation {
+		case let .tabs(count): String(repeating: "\t", count: count)
+		case let .spaces(count): String(repeating: " ", count: count)
+		}
+	}
+}
+
+/// The initializer a struct gets, and the defaults that move into it.
+fileprivate struct MemberwisePlan {
+	/// The index of the member the initializer follows.
+	var after: Int
+
+	var initializer: MemberBlockItemSyntax
+
+	/// The bindings that lose their default, by member index, with the type each one is written
+	/// with when it had none.
+	var stripped: [Int: [Int: String?]]
+}
+
+extension MemberwisePlan {
+	/// The plan for a struct without an initializer, or nil when the compiler's memberwise
+	/// initializer can't be written out exactly.
+	static func make(
+		for node: StructDeclSyntax,
+		unit: String
+	) -> Self? {
+		let members: [MemberBlockItemSyntax] = Array(node.memberBlock.members)
+		var parameters: [(name: String, type: String, defaultValue: String?)] = []
+		var stripped: [Int: [Int: String?]] = [:]
+		var access: String = "internal"
+		var last: Int? = nil
+
+		for (memberIndex, member) in members.enumerated() {
+			guard let property = member.decl.as(VariableDeclSyntax.self), property.isStoredInstanceProperty else { continue }
+			last = memberIndex
+
+			if property.hasWrapper { return nil }
+			if property.modifiers.contains(where: { $0.name.tokenKind == .keyword(.lazy) }) { return nil }
+			if property.modifiers.contains(where: { $0.name.tokenKind == .keyword(.private) && $0.detail == nil }) {
+				access = "private"
+			} else if access != "private", property.modifiers.contains(where: { $0.name.tokenKind == .keyword(.fileprivate) && $0.detail == nil }) {
+				access = "fileprivate"
+			}
+
+			let bindings: [PatternBindingSyntax] = Array(property.bindings)
+			for (bindingIndex, binding) in bindings.enumerated() {
+				guard let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier.text else { return nil }
+
+				// A `let` with a value is a constant, not a parameter.
+				if property.isLet, binding.initializer != nil { continue }
+
+				let written: TypeSyntax? = binding.typeAnnotation?.type
+					?? (binding.initializer == nil ? bindings[(bindingIndex + 1)...].lazy.compactMap(\.typeAnnotation?.type).first : nil)
+				let inferred: String? = binding.initializer.flatMap { ExplicitPropertyType.literalType($0.value) }
+				guard let type = written?.trimmedDescription ?? inferred else { return nil }
+
+				var defaultValue: String? = binding.initializer?.value.trimmedDescription
+				if defaultValue == nil, !property.isLet, Self.isOptional(written) {
+					defaultValue = "nil"
+				}
+				if binding.initializer != nil {
+					stripped[memberIndex, default: [:]][bindingIndex] = binding.typeAnnotation == nil ? .some(type) : .some(nil)
+				}
+
+				parameters.append((name, Self.isFunction(written) ? "@escaping \(type)" : type, defaultValue))
+			}
+		}
+
+		guard let last, !parameters.isEmpty else { return nil }
+
+		let indentation: String = Self.indentation(of: members[last])
+		let list: String = parameters
+			.map { "\($0.name): \($0.type)" + ($0.defaultValue.map { " = \($0)" } ?? "") }
+			.joined(separator: ",\n\(indentation)\(unit)")
+		let signature: String = parameters.count == 1
+			? "\(access) init(\(list)) {"
+			: "\(access) init(\n\(indentation)\(unit)\(list)\n\(indentation)) {"
+		let body: String = parameters
+			.map { "\(indentation)\(unit)self.\($0.name) = \($0.name)" }
+			.joined(separator: "\n")
+		let source: String = "\(signature)\n\(body)\n\(indentation)}"
+
+		guard let initializer = Parser.parse(source: source).statements.first?.item.as(InitializerDeclSyntax.self) else { return nil }
+
+		return .init(
+			after: last,
+			initializer: MemberBlockItemSyntax(decl: DeclSyntax(initializer).with(\.leadingTrivia, Trivia(pieces: [.newlines(2)] + Self.indentationPieces(of: members[last])))),
+			stripped: stripped
+		)
+	}
+
+	private static func isOptional(_ type: TypeSyntax?) -> Bool {
+		guard let type else { return false }
+		if type.is(OptionalTypeSyntax.self) || type.is(ImplicitlyUnwrappedOptionalTypeSyntax.self) { return true }
+		return type.as(IdentifierTypeSyntax.self)?.name.text == "Optional"
+	}
+
+	private static func isFunction(_ type: TypeSyntax?) -> Bool {
+		guard let type else { return false }
+		if type.is(FunctionTypeSyntax.self) { return true }
+		return type.as(AttributedTypeSyntax.self)?.baseType.is(FunctionTypeSyntax.self) == true
+	}
+
+	private static func indentationPieces(of member: MemberBlockItemSyntax) -> [TriviaPiece] {
+		Array(member.leadingTrivia.reversed().prefix { $0.isSpaceOrTab }.reversed())
+	}
+
+	private static func indentation(of member: MemberBlockItemSyntax) -> String {
+		Trivia(pieces: indentationPieces(of: member)).description
 	}
 }
 
@@ -88,6 +211,7 @@ private final class StructInitializersCollector: SyntaxVisitor {
 	let rule: StructInitializers
 	let tree: SourceFileSyntax
 	var selfFixes: Set<SyntaxIdentifier> = []
+	var plans: [SyntaxIdentifier: MemberwisePlan] = [:]
 
 	init(rule: StructInitializers, tree: SourceFileSyntax) {
 		self.rule = rule
@@ -131,6 +255,9 @@ private final class StructInitializersCollector: SyntaxVisitor {
 		}
 		if needsInitializer, !hasInitializer(node) {
 			rule.diagnose("\(StructInitializers.memberwiseSummary)", on: node.name)
+			if rule.autofixes("memberwise", at: node), let plan = MemberwisePlan.make(for: node, unit: rule.indentationUnit) {
+				plans[node.id] = plan
+			}
 		}
 
 		return .visitChildren
@@ -214,7 +341,9 @@ private final class StructInitializersCollector: SyntaxVisitor {
 			else { continue }
 
 			rule.diagnose("\(StructInitializers.selfSummary)", on: name)
-			selfFixes.insert(sequence.leftOperand.id)
+			if rule.autofixes("self", at: name) {
+				selfFixes.insert(sequence.leftOperand.id)
+			}
 		}
 	}
 }
@@ -228,10 +357,56 @@ extension TokenKind {
 
 private final class StructInitializersRewriter: SyntaxRewriter {
 	let fixes: Set<SyntaxIdentifier>
+	let plans: [SyntaxIdentifier: MemberwisePlan]
 
-	init(fixes: Set<SyntaxIdentifier>) {
+	init(
+		fixes: Set<SyntaxIdentifier>,
+		plans: [SyntaxIdentifier: MemberwisePlan]
+	) {
 		self.fixes = fixes
+		self.plans = plans
 		super.init(viewMode: .sourceAccurate)
+	}
+
+	override func visit(_ node: StructDeclSyntax) -> DeclSyntax {
+		let plan: MemberwisePlan? = plans[node.id]
+		let visited: DeclSyntax = super.visit(node)
+		guard let plan, var result = visited.as(StructDeclSyntax.self) else { return visited }
+
+		var members: [MemberBlockItemSyntax] = Array(result.memberBlock.members)
+		for (memberIndex, bindings) in plan.stripped {
+			guard var property = members[memberIndex].decl.as(VariableDeclSyntax.self) else { continue }
+			property.bindings = PatternBindingListSyntax(property.bindings.enumerated().map { index, binding in
+				guard let type = bindings[index] else { return binding }
+				return Self.withoutDefault(binding, type: type)
+			})
+			members[memberIndex] = members[memberIndex].with(\.decl, DeclSyntax(property))
+		}
+		members.insert(plan.initializer, at: plan.after + 1)
+
+		result.memberBlock.members = MemberBlockItemListSyntax(members)
+		return DeclSyntax(result)
+	}
+
+	/// `name: Type = value` as `name: Type`; `name = value` as `name: Type`, with `inferred`.
+	private static func withoutDefault(
+		_ binding: PatternBindingSyntax,
+		type inferred: String?
+	) -> PatternBindingSyntax {
+		var result: PatternBindingSyntax = binding.with(\.initializer, nil)
+		// A space before observers, nothing before the end of the line or a comma.
+		let trailing: Trivia = binding.accessorBlock == nil ? [] : .space
+
+		if let inferred {
+			result.pattern = result.pattern.with(\.trailingTrivia, [])
+			result.typeAnnotation = TypeAnnotationSyntax(
+				colon: .colonToken(trailingTrivia: .space),
+				type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(inferred, trailingTrivia: trailing)))
+			)
+		} else if let annotation = result.typeAnnotation {
+			result.typeAnnotation = annotation.with(\.type, annotation.type.with(\.trailingTrivia, trailing))
+		}
+		return result
 	}
 
 	override func visit(_ node: DeclReferenceExprSyntax) -> ExprSyntax {

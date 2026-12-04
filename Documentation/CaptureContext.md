@@ -67,12 +67,12 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | read-only-properties | format | `UseSingleLinePropertyGetter` (upstream, patched): omits `get` in properties and subscripts, one line when it fits the preferred line limit |
 | comments | format, partly | `UseTripleSlashForDocumentationComments` and `NoBlockComments` (upstream, patched to turn `/* */` into `//`); "why, not what" is not checkable |
 | argument-alignment | format | `argument-alignment` (Objective-C shape), `argument-layout` (measured) |
-| comment-spacing | lint | `comment-spacing` |
+| comment-spacing | format | `comment-spacing`: adds a blank line before a comment that follows code, and after a section mark; the blank line goes above the directives right over a comment |
 | dense-span | lint | `dense-span` |
-| documentation-parameters | lint | `documentation-parameters` |
-| explicit-property-type | lint | `explicit-property-type`: properties without a type; locals only when set from a literal (a ternary, a variable, a member or a call may infer) |
+| documentation-parameters | format | `documentation-parameters`: turns `- Parameter` entries into a `- Parameters:` list; a comment that already has one keeps the warning |
+| explicit-property-type | format, partly | `explicit-property-type`: properties without a type; locals only when set from a literal (a ternary, a variable, a member or a call may infer). Writes a literal's default type (`Int`, `Double`, `String`, `Bool`, arrays and dictionaries of them); the rest are warnings |
 | function-declarations | format | `function-declarations`: two or more parameters one per line, except up to three with one-to-three-character names; `argument-alignment` (Objective-C shape) |
-| if-chain-separation | lint | `if-chain-separation` |
+| if-chain-separation | format | `if-chain-separation`: adds the missing blank lines before `} else` once one branch of the chain has one |
 | if-expression-assignment | lint | `if-expression-assignment` |
 | if-multiline-conditions | lint | `if-multiline-conditions` |
 | naming | lint, partly | `acronym-case`, `prefer-lower-camel-case`, `type-names-should-be-capitalized`; warnings only, at declarations only |
@@ -82,9 +82,9 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | closure-types | format | `closure-types`: attributes, parameter list, effects and result joined on one line when the type fits on it; a list that doesn't fit or is wrapped in part gets one element per line, and so does a tuple result; runs after the signature and call layout |
 | error-reporting | lint | `error-reporting`: a dropped `try?`, an empty `catch`, a `catch` that only prints; warning, since `withErrorReporting` is a dependency |
 | explicit-access-control | format | `explicit-access-control`: writes `internal` where it is the default; members of a `public`/`private` extension are a warning |
-| explicit-self | format, partly | `explicit-self`: removes `self.` in a struct's methods and computed properties when nothing in the function declares the name; warns on a bare assignment target in a method that calls `super` or in a class initializer (a member can't be told from a global or an inherited property); elsewhere the project's convention, not checked |
+| explicit-self | format, partly | `explicit-self`: removes `self.` in a struct's methods and computed properties when nothing in the function declares the name; adds `self.` to a bare assignment target in a method that calls `super` or in a class initializer when the type declares that property in the file, and warns on the other names (a member can't be told from a global or an inherited property); elsewhere the project's convention, not checked |
 | extension-generic-constraints | format | `extension-generic-constraints`: `extension [Tab]` → `extension Array where Element == Tab` |
-| function-references | lint | `function-references`: a closure whose body is one call to a type's initializer or static function, taking the closure's parameters in order; the rewrite can change the overload picked, and a call on an instance captures it |
+| function-references | lint, opt-in fix | `function-references`: a closure whose body is one call to a type's initializer or static function, taking the closure's parameters in order; the rewrite can change the overload picked, and a call on an instance captures it. The `nullary` autofix scope (off by default) passes `Feature.init` for `{ Feature() }` inside parentheses |
 | generic-declarations | format | `generic-declarations`: a list of plain names past the measure (names + longest name > 8) or the line limit gets a line per name; a composition constraint, or a `where` clause next to list constraints, moves every list constraint to the `where` clause, one per line, with `{` on its own line. `function-declarations` puts a generic function's single parameter on its own line unless the whole function is one line |
 | golden-path | not supported | restructuring control flow depends on what the code does; upstream `UseEarlyExits` is off |
 | guard-groups | not supported | logical grouping |
@@ -93,20 +93,20 @@ CaptureContext rules use the guide's kebab-case ids as their configuration names
 | nested-call-hugging | format | `argument-layout` hugs the calls it breaks; `nested-call-hugging` hugs wrapped lone calls and reports three calls open on a line |
 | responsibility-names | lint | `responsibility-names`: `…Manager`, `…Helper`, `…Handler`, `…Coordinator` with a domain in front |
 | spi-internals | lint | `spi-internals`: `@_spi(Internals)` without `_`, `_` outside Internals, and a non-public mirror named like a new API (a public or underscored function's name plus a capitalized suffix, same parameters): it takes one more `_` |
-| struct-initializers | lint, partly | `struct-initializers`: warns on a stored property's default, a struct relying on the memberwise initializer, an extension initializer that assigns instead of calling `self.init`; fixes `name = value` to `self.name = value` in an initializer. Wrapped (`@State`, `@Dependency`, …), `private` and `let`-with-value properties, `private` structs and macro-attributed structs are left out |
+| struct-initializers | format, partly | `struct-initializers`: writes out the memberwise initializer, defaults moved into it, when it can match the compiler's (no wrapper, `lazy` or pattern, every type written or a literal's); fixes `name = value` to `self.name = value` in an initializer. Warns on a property default in a struct with an initializer, an extension initializer that assigns instead of calling `self.init`, and the structs it can't write for. Wrapped (`@State`, `@Dependency`, …), `private` and `let`-with-value properties, `private` structs and macro-attributed structs are left out of the check |
 | switch-true | lint | `switch-true`: every case tests one value; and an `if` chain of three or more conditions with a final `else` that chooses a value (every branch one expression, the chain a getter's, closure's or function's only statement, or an `if` expression's value) |
 | ternary-switch | lint, partly | `ternary-nesting` reports nested ternaries; an `if` chain of three or more is a warning candidate |
-| type-layout | lint | `type-layout`: a member after one of a later group (operators, stored properties, initializers and class overrides, computed properties, methods with `hash(into:)` first), a member before an enum's cases, a class that isn't `final`, `open` or subclassed in its file; reordering moves comments and `MARK`s, so it's a warning |
+| type-layout | format, partly | `type-layout`: moves members into order (operators, stored properties, initializers and class overrides, computed properties, methods with `hash(into:)` first), comments right above a member moving with it and section marks or comments set off by a blank line staying in place; an `#if` block among the members, a member before an enum's cases and a class that isn't `final`, `open` or subclassed in its file are warnings; `@Feature` types are left to `tca-feature-layout` |
 | type-on-the-left | format | `type-on-the-left`: `T(…)`/`T.member` after `: T` becomes `.init(…)`/`.member`; without an annotation, `explicit-property-type` reports |
-| weak-captures | lint, partly | `weak-captures`: `self?.` in two or more statements; whether a closure should capture weakly needs types |
+| weak-captures | format, partly | `weak-captures`: `self?.` in two or more statements; unwraps once with `guard let self else { return }` when every statement starts with `self?.` and no nested closure uses `self`; whether a closure should capture weakly needs types |
 | trailing-closures | format, partly | `trailing-closures`: moves an unlabeled last closure out of the parentheses; a labeled one only with `move-labeled-closures:true`, else a warning; the mixed form and conditions are warnings |
 
-31 format (4 partly), 17 lint (4 partly), 0 not started, 2 not supported. trailing-closures is a page added after the first 49.
+37 format (8 partly), 11 lint (2 partly, 1 with an opt-in fix), 0 not started, 2 not supported. trailing-closures is a page added after the first 49.
 
 The project-specific Composable Architecture rules from the arx-browser StyleChecker are ported as
-opt-in lint rules: `action-domains`, `reduce-switch`, `reducer-name-suffix`,
-`reducer-action-equatable`, `legacy-view-store`, `legacy-reduce-into`. Turn them on in a project's
-`.swift-format` file.
+opt-in rules: `reduce-switch`, `reducer-name-suffix`, `reducer-action-equatable`, `legacy-view-store`,
+`legacy-reduce-into` (lint), and `tca-feature-layout`, which moves a feature's members into order.
+Turn them on in a project's `.swift-format` file.
 
 ## Upstream rules
 
@@ -320,6 +320,33 @@ Rule parameters are set in the configuration, or by `format:adjust` comments (se
 ```json
 { "ruleParameters": { "argument-layout": { "inline-labeled-arguments": 2 } } }
 ```
+
+### Autofix
+
+Every rule that fixes something reads an `autofix` parameter (`Rules/CaptureContext/Autofix.swift`):
+`true`/`all`, `false`/`none`, a comma-separated list of the rule's scopes, or scopes taken away with
+`-` (`-class` alone starts from all). A fix that is off still reports.
+
+```json
+{ "ruleParameters": { "type-layout": { "autofix": "struct,enum" } } }
+```
+
+```swift
+// format:adjust type-layout autofix:false
+```
+
+| Rule | Scopes | Default |
+| --- | --- | --- |
+| `type-layout` | `struct`, `enum`, `class`, `actor`, `extension` | all |
+| `tca-feature-layout`, `comment-spacing`, `documentation-parameters`, `if-chain-separation`, `weak-captures`, `trailing-closures` | none | on |
+| `explicit-property-type` | `locals`, `properties` | all |
+| `struct-initializers` | `memberwise`, `self` | all |
+| `explicit-self` | `qualify`, `drop` | all |
+| `function-references` | `nullary` | none |
+
+Member moves (`type-layout`, `tca-feature-layout`) go through `MemberOrder`: comments right above a
+member move with it, a section mark or a comment set off by a blank line stays in place, and a type
+with an `#if` block among its members is only reported.
 
 The line limit is configurable:
 

@@ -84,12 +84,14 @@ class LintPipeline: SyntaxVisitor {
 
   override func visit(_ node: AttributeSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(AvoidRetroactiveConformances.visit, for: node)
+    visitIfEnabled(LegacyReduceInto.visit, for: node)
     visitIfEnabled(SwiftTestingNamingConventions.visit, for: node)
     visitIfEnabled(SwiftUIStateQualified.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: AttributeSyntax) {
     onVisitPost(rule: AvoidRetroactiveConformances.self, for: node)
+    onVisitPost(rule: LegacyReduceInto.self, for: node)
     onVisitPost(rule: SwiftTestingNamingConventions.self, for: node)
     onVisitPost(rule: SwiftUIStateQualified.self, for: node)
   }
@@ -295,6 +297,7 @@ class LintPipeline: SyntaxVisitor {
   }
 
   override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
+    visitIfEnabled(LegacyReduceInto.visit, for: node)
     visitIfEnabled(NoEmptyTrailingClosureParentheses.visit, for: node)
     visitIfEnabled(OnlyOneTrailingClosureArgument.visit, for: node)
     visitIfEnabled(ReduceSwitch.visit, for: node)
@@ -302,6 +305,7 @@ class LintPipeline: SyntaxVisitor {
     return .visitChildren
   }
   override func visitPost(_ node: FunctionCallExprSyntax) {
+    onVisitPost(rule: LegacyReduceInto.self, for: node)
     onVisitPost(rule: NoEmptyTrailingClosureParentheses.self, for: node)
     onVisitPost(rule: OnlyOneTrailingClosureArgument.self, for: node)
     onVisitPost(rule: ReduceSwitch.self, for: node)
@@ -403,15 +407,16 @@ class LintPipeline: SyntaxVisitor {
   }
 
   override func visit(_ node: IdentifierTypeSyntax) -> SyntaxVisitorContinueKind {
+    visitIfEnabled(LegacyReduceInto.visit, for: node)
     visitIfEnabled(UseShorthandTypeNames.visit, for: node)
     return .visitChildren
   }
   override func visitPost(_ node: IdentifierTypeSyntax) {
+    onVisitPost(rule: LegacyReduceInto.self, for: node)
     onVisitPost(rule: UseShorthandTypeNames.self, for: node)
   }
 
   override func visit(_ node: IfExprSyntax) -> SyntaxVisitorContinueKind {
-    visitIfEnabled(IfChainSeparation.visit, for: node)
     visitIfEnabled(IfExpressionAssignment.visit, for: node)
     visitIfEnabled(IfMultilineConditions.visit, for: node)
     visitIfEnabled(NoParensAroundConditions.visit, for: node)
@@ -419,7 +424,6 @@ class LintPipeline: SyntaxVisitor {
     return .visitChildren
   }
   override func visitPost(_ node: IfExprSyntax) {
-    onVisitPost(rule: IfChainSeparation.self, for: node)
     onVisitPost(rule: IfExpressionAssignment.self, for: node)
     onVisitPost(rule: IfMultilineConditions.self, for: node)
     onVisitPost(rule: NoParensAroundConditions.self, for: node)
@@ -582,6 +586,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(GuardSplitElseBlock.visit, for: node)
     visitIfEnabled(GuardTrivialElseBlock.visit, for: node)
     visitIfEnabled(GuardTwoLine.visit, for: node)
+    visitIfEnabled(IfChainSeparation.visit, for: node)
     visitIfEnabled(InlinablePublicAPI.visit, for: node)
     visitIfEnabled(ModifierOrder.visit, for: node)
     visitIfEnabled(NestedCallHugging.visit, for: node)
@@ -626,6 +631,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: GuardSplitElseBlock.self, for: node)
     onVisitPost(rule: GuardTrivialElseBlock.self, for: node)
     onVisitPost(rule: GuardTwoLine.self, for: node)
+    onVisitPost(rule: IfChainSeparation.self, for: node)
     onVisitPost(rule: InlinablePublicAPI.self, for: node)
     onVisitPost(rule: ModifierOrder.self, for: node)
     onVisitPost(rule: NestedCallHugging.self, for: node)
@@ -648,7 +654,6 @@ class LintPipeline: SyntaxVisitor {
 
   override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
     visitIfEnabled(AcronymCase.visit, for: node)
-    visitIfEnabled(ActionDomains.visit, for: node)
     visitIfEnabled(AllPublicDeclarationsHaveDocumentation.visit, for: node)
     visitIfEnabled(BeginDocumentationCommentWithOneLineSummary.visit, for: node)
     visitIfEnabled(NoAccessLevelOnExtensionDeclaration.visit, for: node)
@@ -657,6 +662,7 @@ class LintPipeline: SyntaxVisitor {
     visitIfEnabled(ReducerNameSuffix.visit, for: node)
     visitIfEnabled(ResponsibilityNames.visit, for: node)
     visitIfEnabled(SPIInternals.visit, for: node)
+    visitIfEnabled(TCAFeatureLayout.visit, for: node)
     visitIfEnabled(TypeNamesShouldBeCapitalized.visit, for: node)
     visitIfEnabled(UseSynthesizedInitializer.visit, for: node)
     visitIfEnabled(UseTripleSlashForDocumentationComments.visit, for: node)
@@ -664,7 +670,6 @@ class LintPipeline: SyntaxVisitor {
   }
   override func visitPost(_ node: StructDeclSyntax) {
     onVisitPost(rule: AcronymCase.self, for: node)
-    onVisitPost(rule: ActionDomains.self, for: node)
     onVisitPost(rule: AllPublicDeclarationsHaveDocumentation.self, for: node)
     onVisitPost(rule: BeginDocumentationCommentWithOneLineSummary.self, for: node)
     onVisitPost(rule: NoAccessLevelOnExtensionDeclaration.self, for: node)
@@ -673,6 +678,7 @@ class LintPipeline: SyntaxVisitor {
     onVisitPost(rule: ReducerNameSuffix.self, for: node)
     onVisitPost(rule: ResponsibilityNames.self, for: node)
     onVisitPost(rule: SPIInternals.self, for: node)
+    onVisitPost(rule: TCAFeatureLayout.self, for: node)
     onVisitPost(rule: TypeNamesShouldBeCapitalized.self, for: node)
     onVisitPost(rule: UseSynthesizedInitializer.self, for: node)
     onVisitPost(rule: UseTripleSlashForDocumentationComments.self, for: node)
@@ -829,14 +835,18 @@ extension FormatPipeline {
       FormatRuleEntry(name: "closure-attribute-order", rewrite: { ClosureAttributeOrder(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "closure-layout", rewrite: { ClosureLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "closure-types", rewrite: { ClosureTypes(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "comment-spacing", rewrite: { CommentSpacing(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "do-not-use-semicolons", rewrite: { DoNotUseSemicolons(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "documentation-parameters", rewrite: { DocumentationParameters(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "explicit-access-control", rewrite: { ExplicitAccessControl(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "explicit-property-type", rewrite: { ExplicitPropertyType(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "explicit-self", rewrite: { ExplicitSelf(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "extension-generic-constraints", rewrite: { ExtensionGenericConstraints(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "file-scoped-declaration-privacy", rewrite: { FileScopedDeclarationPrivacy(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "final-newline", rewrite: { FinalNewline(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "fully-indirect-enum", rewrite: { FullyIndirectEnum(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "function-declarations", rewrite: { FunctionDeclarations(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "function-references", rewrite: { FunctionReferences(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "generic-declarations", rewrite: { GenericDeclarations(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "group-numeric-literals", rewrite: { GroupNumericLiterals(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-complex-else-block", rewrite: { GuardComplexElseBlock(context: $0).rewrite($1) }),
@@ -844,6 +854,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "guard-split-else-block", rewrite: { GuardSplitElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-trivial-else-block", rewrite: { GuardTrivialElseBlock(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "guard-two-line", rewrite: { GuardTwoLine(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "if-chain-separation", rewrite: { IfChainSeparation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "inlinable-public-api", rewrite: { InlinablePublicAPI(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "modifier-order", rewrite: { ModifierOrder(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "nested-call-hugging", rewrite: { NestedCallHugging(context: $0).rewrite($1) }),
@@ -868,10 +879,12 @@ extension FormatPipeline {
       FormatRuleEntry(name: "switch-case-layout", rewrite: { SwitchCaseLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "switch-case-separation", rewrite: { SwitchCaseSeparation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "tab-indentation", rewrite: { TabIndentation(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "tca-feature-layout", rewrite: { TCAFeatureLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "ternary-indentation", rewrite: { TernaryIndentation(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-closures", rewrite: { TrailingClosures(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-operator", rewrite: { TrailingOperator(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "trailing-whitespace", rewrite: { TrailingWhitespace(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "type-layout", rewrite: { TypeLayout(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "type-on-the-left", rewrite: { TypeOnTheLeft(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "use-early-exits", rewrite: { UseEarlyExits(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "use-explicit-nil-check-in-conditions", rewrite: { UseExplicitNilCheckInConditions(context: $0).rewrite($1) }),
@@ -880,6 +893,7 @@ extension FormatPipeline {
       FormatRuleEntry(name: "use-single-line-property-getter", rewrite: { UseSingleLinePropertyGetter(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "use-triple-slash-for-documentation-comments", rewrite: { UseTripleSlashForDocumentationComments(context: $0).rewrite($1) }),
       FormatRuleEntry(name: "use-where-clauses-in-for-loops", rewrite: { UseWhereClausesInForLoops(context: $0).rewrite($1) }),
+      FormatRuleEntry(name: "weak-captures", rewrite: { WeakCaptures(context: $0).rewrite($1) }),
     ]
   }
 

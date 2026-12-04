@@ -35,7 +35,8 @@ final class CaptureContextPipelineTests: XCTestCase {
 		XCTAssertEqual(rules["use-shorthand-type-names"], true)
 		XCTAssertEqual(rules["pattern-let"], true)
 		XCTAssertEqual(rules["ordered-imports"], true)
-		XCTAssertEqual(rules["action-domains"], false)
+		XCTAssertNil(rules["action-domains"])
+		XCTAssertEqual(rules["tca-feature-layout"], false)
 	}
 
 	/// extension-generic-constraints: "the one place where type sugar doesn't apply".

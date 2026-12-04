@@ -12,27 +12,16 @@ import XCTest
 final class SPIInternalsGuideTests: CaptureContextRuleTestCase {
 	private let rules: Set<String> = [SPIInternals.ruleName]
 
-	private func assertFormats(_ input: String, _ expected: String, file: StaticString = #filePath, line: UInt = #line) {
-		XCTAssertEqual(formatted(input, enabling: rules), expected, file: file, line: line)
-		XCTAssertEqual(formatted(expected, enabling: rules), expected, "second pass", file: file, line: line)
-	}
-
-	/// Avoid: An SPI with a custom name
-	func testAvoidAnSPIWithACustomName() {
+	/// Avoid: A custom name that says nothing about the API
+	func testAvoidACustomNameThatSaysNothingAboutTheAPI() {
 		let source: String = """
-			@_spi(Private)
-			public func _reduce(
-				into state: inout State,
+			@_spi(Extra)
+			public func _update(
+				_ state: inout State,
 				action: Action
-			) -> Effect<Action> { ___ }
+			) { ___ }
 			"""
-		assertFormats(source, """
-			@_spi(Private)
-			public func _reduce(
-				into state: inout State,
-				action: Action
-			) -> Effect<Action> { ___ }
-			""")
+		XCTAssertEqual(formatted(source, enabling: rules), source)
 		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
@@ -40,18 +29,12 @@ final class SPIInternalsGuideTests: CaptureContextRuleTestCase {
 	func testAvoidAnSPIEntryPointWithoutAnUnderscore() {
 		let source: String = """
 			@_spi(Internals)
-			public func reduceWithoutObservation(
-				into state: inout State,
+			public func updateWithoutObservation(
+				_ state: inout State,
 				action: Action
-			) -> Effect<Action> { ___ }
+			) { ___ }
 			"""
-		assertFormats(source, """
-			@_spi(Internals)
-			public func reduceWithoutObservation(
-				into state: inout State,
-				action: Action
-			) -> Effect<Action> { ___ }
-			""")
+		XCTAssertEqual(formatted(source, enabling: rules), source)
 		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
@@ -64,13 +47,7 @@ final class SPIInternalsGuideTests: CaptureContextRuleTestCase {
 				internal func sendWithoutAnimation(_ action: Action) { ___ }
 			}
 			"""
-		assertFormats(source, """
-			extension Store {
-				public func send(_ action: Action) { ___ }
-
-				internal func sendWithoutAnimation(_ action: Action) { ___ }
-			}
-			""")
+		XCTAssertEqual(formatted(source, enabling: rules), source)
 		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
@@ -84,14 +61,7 @@ final class SPIInternalsGuideTests: CaptureContextRuleTestCase {
 				internal func _sendImmediately(_ action: Action) { ___ }
 			}
 			"""
-		assertFormats(source, """
-			extension Store {
-				@_spi(Internals)
-				public func _send(_ action: Action) { ___ }
-
-				internal func _sendImmediately(_ action: Action) { ___ }
-			}
-			""")
+		XCTAssertEqual(formatted(source, enabling: rules), source)
 		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
 	}
 
@@ -99,10 +69,41 @@ final class SPIInternalsGuideTests: CaptureContextRuleTestCase {
 	func testPreferAnSPIEntryPoint() {
 		let source: String = """
 			@_spi(Internals)
-			public func _reduce(
-				into state: inout State,
+			public func _update(
+				_ state: inout State,
 				action: Action
-			) -> Effect<Action> { ___ }
+			) { ___ }
+			"""
+		XCTAssertEqual(formatted(source, enabling: rules), source)
+		XCTAssertEqual(findings(in: source, enabling: rules).map(\.message.text), [])
+	}
+
+	/// Prefer: An unstable workaround for our own libraries
+	func testPreferAnUnstableWorkaroundForOurOwnLibraries() {
+		let source: String = """
+			@_spi(Private)
+			public func _forceLayoutPass() { ___ }
+			"""
+		XCTAssertEqual(formatted(source, enabling: rules), source)
+		XCTAssertEqual(findings(in: source, enabling: rules).map(\.message.text), [])
+	}
+
+	/// Prefer: A capability for tests
+	func testPreferACapabilityForTests() {
+		let source: String = """
+			@_spi(Testing)
+			public func _resetCache() { ___ }
+			"""
+		XCTAssertEqual(formatted(source, enabling: rules), source)
+		XCTAssertEqual(findings(in: source, enabling: rules).map(\.message.text), [])
+	}
+
+	/// Prefer: One declaration behind two SPIs
+	func testPreferOneDeclarationBehindTwoSPIs() {
+		let source: String = """
+			@_spi(Internals)
+			@_spi(Testing)
+			public var _pendingActions: [Action] { ___ }
 			"""
 		XCTAssertEqual(formatted(source, enabling: rules), source)
 		XCTAssertEqual(findings(in: source, enabling: rules).map(\.message.text), [])
@@ -148,7 +149,6 @@ final class SPIInternalsGuideTests: CaptureContextRuleTestCase {
 		XCTAssertEqual(formatted(source, enabling: rules), source)
 		XCTAssertEqual(findings(in: source, enabling: rules).map(\.message.text), [])
 	}
-
 }
 
 final class SPIMirrorEdgeTests: CaptureContextRuleTestCase {

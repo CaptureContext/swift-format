@@ -2,7 +2,8 @@
 //
 // CaptureContext fork of swift-format.
 //
-// Every Avoid and Prefer example of struct-initializers.md.
+// Every Avoid and Prefer example of struct-initializers.md. A struct relying on the memberwise
+// initializer gets it written out.
 //
 //===----------------------------------------------------------------------===//
 
@@ -27,8 +28,16 @@ final class StructInitializersTests: CaptureContextRuleTestCase {
 			"""
 		assertFormats(source, """
 			public struct Profile {
-				public var name: String = ""
-				public var isPrivate: Bool = false
+				public var name: String
+				public var isPrivate: Bool
+
+				internal init(
+					name: String = "",
+					isPrivate: Bool = false
+				) {
+					self.name = name
+					self.isPrivate = isPrivate
+				}
 			}
 			""")
 		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
@@ -46,6 +55,14 @@ final class StructInitializersTests: CaptureContextRuleTestCase {
 			public struct Profile {
 				public var name: String
 				public var isPrivate: Bool
+
+				internal init(
+					name: String,
+					isPrivate: Bool
+				) {
+					self.name = name
+					self.isPrivate = isPrivate
+				}
 			}
 			""")
 		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)

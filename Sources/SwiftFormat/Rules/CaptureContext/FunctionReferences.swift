@@ -4,6 +4,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+import SwiftParser
 import SwiftSyntax
 
 /// When a closure only forwards its parameters to an initializer or a static function, pass that
@@ -25,15 +26,44 @@ import SwiftSyntax
 /// Lint: Reports the closure. Replacing it can change which overload is picked (`.init` with
 /// several matching initializers) and drops the argument's label for a trailing closure, so the
 /// reference is the author's to write.
+///
+/// Format: with the `autofix` scope `nullary` (see `Autofix`; off by default), a closure that takes
+/// nothing and is passed inside the parentheses becomes the reference: `child: { Feature() }` is
+/// `child: Feature.init`. A call without arguments can't pick another overload than the reference
+/// does, so the code means the same; but `Feature()` also calls an initializer whose parameters all
+/// have defaults, which `Feature.init` can't stand for, and then the build fails. That is why it is
+/// opt-in.
 @_spi(Rules)
-public final class FunctionReferences: SyntaxLintRule {
+public final class FunctionReferences: SyntaxFormatRule {
 	public override class var ruleName: String { "function-references" }
 
 	public static func summary(reference: String) -> String {
 		"Pass the function instead of a closure that only calls it: `\(reference)`."
 	}
 
-	public override func visit(_ node: ClosureExprSyntax) -> SyntaxVisitorContinueKind {
+	public override func visit(_ node: ClosureExprSyntax) -> ExprSyntax {
+		guard let reference = check(node) else { return super.visit(node) }
+
+		guard
+			Self.isInParentheses(node),
+			Self.parameterNames(of: node) == [],
+			shouldFormat(node),
+			autofixes("nullary", at: node, fallback: .none),
+			let expression = Parser.parse(source: reference).statements.first?.item.as(ExprSyntax.self)
+		else { return super.visit(node) }
+
+		return expression
+			.with(\.leadingTrivia, node.leadingTrivia)
+			.with(\.trailingTrivia, node.trailingTrivia)
+	}
+
+	/// Inside a call's parentheses, where the reference keeps the argument's label.
+	private static func isInParentheses(_ node: ClosureExprSyntax) -> Bool {
+		node.parent?.is(LabeledExprSyntax.self) == true
+	}
+
+	/// Reports a closure that only forwards to a type's function; the reference it stands for.
+	private func check(_ node: ClosureExprSyntax) -> String? {
 		guard
 			Self.isArgument(node),
 			node.signature?.capture == nil,
@@ -43,21 +73,21 @@ public final class FunctionReferences: SyntaxLintRule {
 			call.trailingClosure == nil,
 			call.additionalTrailingClosures.isEmpty,
 			let reference = Self.typeReference(call.calledExpression)
-		else { return .visitChildren }
+		else { return nil }
 
 		let parameters: [String]? = Self.parameterNames(of: node)
 		let arguments: [LabeledExprSyntax] = Array(call.arguments)
-		guard let parameters, parameters.count == arguments.count else { return .visitChildren }
+		guard let parameters, parameters.count == arguments.count else { return nil }
 
 		for (parameter, argument) in zip(parameters, arguments) {
-			guard argument.expression.as(DeclReferenceExprSyntax.self)?.baseName.text == parameter else { return .visitChildren }
+			guard argument.expression.as(DeclReferenceExprSyntax.self)?.baseName.text == parameter else { return nil }
 		}
 
 		let labels: String = arguments.contains(where: { $0.label != nil })
 			? "(" + arguments.map { ($0.label?.text ?? "_") + ":" }.joined() + ")"
 			: ""
 		diagnose("\(Self.summary(reference: reference + labels))", on: node.leftBrace)
-		return .visitChildren
+		return reference + labels
 	}
 
 	/// A closure passed to a call: in its argument list or after it.

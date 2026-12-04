@@ -2,7 +2,7 @@
 //
 // CaptureContext fork of swift-format.
 //
-// Every Avoid and Prefer example of type-layout.md.
+// Every Avoid and Prefer example of type-layout.md. Avoid examples are put in order.
 //
 //===----------------------------------------------------------------------===//
 
@@ -29,10 +29,10 @@ final class TypeLayoutTests: CaptureContextRuleTestCase {
 			"""
 		assertFormats(source, """
 			public struct Download {
-				public func cancel() { ___ }
-
 				public var url: URL
 				public var progress: Double
+
+				public func cancel() { ___ }
 			}
 			""")
 		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
@@ -58,12 +58,12 @@ final class TypeLayoutTests: CaptureContextRuleTestCase {
 				public var url: URL
 				public var progress: Double
 
-				public var isFinished: Bool { progress >= 1 }
-
 				public init(
 					url: URL,
 					progress: Double = 0
 				) { ___ }
+
+				public var isFinished: Bool { progress >= 1 }
 			}
 			""")
 		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)
@@ -81,10 +81,10 @@ final class TypeLayoutTests: CaptureContextRuleTestCase {
 			"""
 		assertFormats(source, """
 			public struct Version: Equatable {
+				public static func == (lhs: Self, rhs: Self) -> Bool { ___ }
+
 				public var major: Int
 				public var minor: Int
-
-				public static func == (lhs: Self, rhs: Self) -> Bool { ___ }
 			}
 			""")
 		XCTAssertFalse(findings(in: source, enabling: rules).isEmpty)

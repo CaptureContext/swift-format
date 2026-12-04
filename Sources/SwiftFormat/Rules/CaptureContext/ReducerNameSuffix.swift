@@ -6,12 +6,13 @@
 
 import SwiftSyntax
 
-/// Don't append `Reducer` to a `@Reducer` type's name.
+/// Name a `@Feature` after what it does, without a `Reducer` suffix.
 ///
-/// Source: swift-composable-architecture (basic feature). Project-specific, so opt-in.
+/// Guide: tca-feature-naming (swift-composable-architecture). Project-specific, so opt-in.
 ///
 /// ```swift
-/// @Reducer struct CounterReducer // ❌
+/// @Feature struct CounterReducer // ❌
+/// @Feature struct Counter // ✅
 /// ```
 ///
 /// Lint: Reports the type's name.
@@ -21,7 +22,7 @@ public final class ReducerNameSuffix: SyntaxLintRule {
 
 	public override class var isOptIn: Bool { true }
 
-	public static let summary: String = "Don't append `Reducer` to a `@Reducer` type's name."
+	public static let summary: String = "Name a `@Feature` after what it does, without a `Reducer` suffix."
 
 	public override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
 		check(node.name, attributes: node.attributes)
@@ -38,7 +39,7 @@ public final class ReducerNameSuffix: SyntaxLintRule {
 		attributes: AttributeListSyntax
 	) {
 		guard
-			ArchitectureSupport.isReducer(attributes),
+			ArchitectureSupport.isFeature(attributes),
 			name.text.hasSuffix("Reducer"),
 			name.text != "Reducer"
 		else { return }

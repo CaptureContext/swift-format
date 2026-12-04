@@ -200,22 +200,33 @@ final class TriagedGuideRulesTests: CaptureContextRuleTestCase {
 
 	func testSPINamesAreReported() {
 		XCTAssertEqual(messages(SPIInternals.ruleName, """
-			@_spi(Private)
+			@_spi(Extra)
 			public func _reduce() {}
 
 			@_spi(Internals)
 			public func reduceWithoutObservation() {}
 
+			@_spi(Testing)
+			public func resetCache() {}
+
+			@_spi(Internal)
+			public func _send() {}
+
 			@_spi(Internals)
 			public func _send() {}
 
+			@_spi(Private)
+			public func _forceLayoutPass() {}
+
 			public struct Store {
-				@_spi(Internals)
+				@_spi(Internals) @_spi(Testing)
 				public var _state: State
 			}
 			"""), [
-			"Expose `_reduce` through `@_spi(Internals)`.",
+			"Name the SPI of `_reduce` after who it's for: `Internals`, `Private` or a purpose such as `Testing`, not `Extra`.",
 			"Prefix `reduceWithoutObservation` with `_`: it is exposed through `@_spi(Internals)`.",
+			"Prefix `resetCache` with `_`: it is exposed through `@_spi(Testing)`.",
+			"Name the SPI of `_send` after who it's for: `Internals`, not `Internal`.",
 		])
 	}
 
@@ -244,12 +255,12 @@ final class TriagedGuideRulesTests: CaptureContextRuleTestCase {
 
 	func testOptionalSelfOnEveryLineIsReported() {
 		let rule: String = WeakCaptures.ruleName
-		XCTAssertEqual(messages(rule, """
+		XCTAssertEqual(findings(in: """
 			resource.request().onComplete { [weak self] response in
 				self?.updateModel(response)
 				self?.render()
 			}
-			"""), [WeakCaptures.summary])
+			""", enabling: [rule]).map(\.message.text), [WeakCaptures.summary])
 
 		XCTAssertEqual(messages(rule, """
 			resource.request().onComplete { [weak self] response in

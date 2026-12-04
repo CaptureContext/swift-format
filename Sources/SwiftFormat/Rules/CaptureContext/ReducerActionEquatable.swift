@@ -6,9 +6,11 @@
 
 import SwiftSyntax
 
-/// Don't conform a reducer's `Action` to `Equatable`.
+/// Don't conform a feature's `Action` to `Equatable`; tests match received actions by case key path.
 ///
-/// Source: swift-composable-architecture (basic feature). Project-specific, so opt-in.
+/// Guide: tca-actions-not-equatable (swift-composable-architecture). Project-specific, so opt-in.
+///
+/// An `Action` enum outside a `@Feature` is exempt.
 ///
 /// Lint: Reports the `Action` enum's name.
 @_spi(Rules)
@@ -17,12 +19,12 @@ public final class ReducerActionEquatable: SyntaxLintRule {
 
 	public override class var isOptIn: Bool { true }
 
-	public static let summary: String = "Don't conform a reducer's `Action` to `Equatable`."
+	public static let summary: String = "Don't conform a feature's `Action` to `Equatable`; match received actions by case key path."
 
 	public override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
 		guard
-			ArchitectureSupport.isReducer(node.attributes),
-			let action = Self.actionEnum(of: node)
+			ArchitectureSupport.isFeature(node.attributes),
+			let action = ArchitectureSupport.actionEnum(of: node)
 		else { return .visitChildren }
 
 		let conformsToEquatable: Bool = action.inheritanceClause?.inheritedTypes.contains {
@@ -36,10 +38,4 @@ public final class ReducerActionEquatable: SyntaxLintRule {
 		return .visitChildren
 	}
 
-	internal static func actionEnum(of node: StructDeclSyntax) -> EnumDeclSyntax? {
-		node.memberBlock.members
-			.lazy
-			.compactMap { $0.decl.as(EnumDeclSyntax.self) }
-			.first { $0.name.text == "Action" }
-	}
 }

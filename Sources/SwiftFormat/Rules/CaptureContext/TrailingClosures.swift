@@ -36,8 +36,11 @@ import SwiftSyntax
 /// Closures stay inside the parentheses in the condition of `if`, `guard`, `while` and
 /// `repeat`, the sequence of `for … in` and the subject of `switch`, where trailing braces read as
 /// the statement's body; when a non-closure argument follows them; and in a call written one
-/// argument per line, for a one-line closure with a label (`uniquingKeysWith: { first, _ in
-/// first }`). A function reference (`child: ToolbarFeature.init`) is not a closure.
+/// argument per line, for one-line closures with labels (`uniquingKeysWith: { first, _ in
+/// first }`) and for several labeled closure arguments in a row (`extract: { … }, embed: { … }`),
+/// whatever their length. A call's only closure keeps its label when the label names an event, `on` and a
+/// capitalized word (`ChildFeature(onFinished: { … })`). A function reference
+/// (`child: ToolbarFeature.init`) is not a closure.
 ///
 /// Moving the first closure out drops its label, and an unlabeled trailing closure can bind to an
 /// earlier defaulted closure parameter than the label named: with `f(onStart: (() -> Void)? = nil,
@@ -46,6 +49,7 @@ import SwiftSyntax
 /// - Format: moves the closures when the first one has no label, so nothing is lost. A first
 ///   closure with a label moves only with the `move-labeled-closures` parameter set to `true`
 ///   (`// format:adjust trailing-closures move-labeled-closures:true`, or `ruleParameters`).
+/// - `autofix:false` (see `Autofix`) keeps every move a warning.
 /// - Lint: reports the rest: a labeled first closure, only the last of several closures trailing
 ///   (the label the trailing one needs isn't written anywhere), a later closure without a label, a
 ///   trailing closure in a condition, and a closure whose lines would need re-indenting or that
@@ -72,6 +76,12 @@ public final class TrailingClosures: SyntaxFormatRule {
 		return TrailingClosuresRewriter(moves: collector.moves).visit(node)
 	}
 
+	/// A label that names an event: `on` and a capitalized word, such as `onFinished`.
+	internal static func isEventLabel(_ label: String) -> Bool {
+		guard label.hasPrefix("on"), let next = label.dropFirst(2).first else { return false }
+		return next.isUppercase
+	}
+
 	/// Whether the call sits where Swift reads `{` after it as a statement's body: in a condition,
 	/// a `for … in` sequence or a `switch` subject, outside any parentheses, brackets or closure.
 	internal static func isInStatementHeader(_ node: some SyntaxProtocol) -> Bool {
@@ -89,6 +99,8 @@ public final class TrailingClosures: SyntaxFormatRule {
 			}
 
 			if parent.is(ConditionElementSyntax.self) { return true }
+			// A `catch` pattern or its `where` clause: `{` there opens the clause's body.
+			if parent.is(CatchItemSyntax.self) { return true }
 			if let loop = parent.as(ForStmtSyntax.self) { return loop.sequence.id == child.id || loop.whereClause?.id == child.id }
 			if let switchExpression = parent.as(SwitchExprSyntax.self) { return switchExpression.subject.id == child.id }
 			if let repeatLoop = parent.as(RepeatStmtSyntax.self) { return repeatLoop.condition.id == child.id }
@@ -135,15 +147,22 @@ private final class TrailingClosuresCollector: SyntaxVisitor {
 			node.rightParen != nil
 		else { return .visitChildren }
 
-		// A one-line closure whose label explains it, in a call written one argument per line.
+		// Labeled closures in a call written one argument per line: a one-line closure whose label
+		// explains it, `uniquingKeysWith: { first, _ in first }`, or several closure arguments in a
+		// row, each named by its label, `extract: { … }, embed: { … }`, however long they are.
 		if
 			let shape = ListShape(call: node),
 			shape.isExpanded,
-			closures.count == 1,
 			arguments.count > 1,
-			first.label != nil,
-			!first.expression.trimmedDescription.contains(where: \.isNewline)
+			closures.allSatisfy({ $0.label != nil }),
+			closures.count > 1 || !first.expression.trimmedDescription.contains(where: \.isNewline)
 		{
+			return .visitChildren
+		}
+
+		// A callback named after its event, a call's only closure: `ChildFeature(onFinished: { … })`.
+		// The label says when it runs; a trailing closure would read as the call's body.
+		if closures.count == 1, let label = first.label?.text, TrailingClosures.isEventLabel(label) {
 			return .visitChildren
 		}
 
@@ -168,7 +187,9 @@ private final class TrailingClosuresCollector: SyntaxVisitor {
 		}
 
 		rule.diagnose("\(closures.count > 1 ? TrailingClosures.mixedSummary : TrailingClosures.summary)", on: anchor)
-		moves[node.id] = .init(count: closures.count)
+		if rule.autofixes(at: node) {
+			moves[node.id] = .init(count: closures.count)
+		}
 		return .visitChildren
 	}
 

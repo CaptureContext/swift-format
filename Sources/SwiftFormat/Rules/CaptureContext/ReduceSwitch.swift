@@ -6,15 +6,17 @@
 
 import SwiftSyntax
 
-/// Handle actions with `Pullback` handlers instead of switching over them in a `Reduce`.
+/// Handle each action with its own `Pullback` instead of one `switch` in `Update`.
 ///
-/// Source: arx-browser `.agents/AGENTS.md` (feature actions). Project-specific, so opt-in.
+/// Guide: tca-pullback-handlers (swift-composable-architecture). Project-specific, so opt-in.
 ///
 /// ```swift
 /// // ❌
-/// Reduce { state, action in
+/// Update { state, action in
 /// 	switch action {
 /// ```
+///
+/// 1.x `Reduce` is checked too; legacy-reduce-into reports it on its own.
 ///
 /// Lint: Reports the `switch`.
 @_spi(Rules)
@@ -23,10 +25,10 @@ public final class ReduceSwitch: SyntaxLintRule {
 
 	public override class var isOptIn: Bool { true }
 
-	public static let summary: String = "Handle actions with `Pullback` handlers instead of switching over them in a `Reduce`."
+	public static let summary: String = "Handle each action with its own `Pullback` instead of one `switch` in `Update`."
 
 	public override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
-		guard node.calledExpression.as(DeclReferenceExprSyntax.self)?.baseName.text == "Reduce"
+		guard ["Update", "Reduce"].contains(node.calledExpression.as(DeclReferenceExprSyntax.self)?.baseName.text)
 		else { return .visitChildren }
 
 		let closure: ClosureExprSyntax? = node.trailingClosure
@@ -53,7 +55,7 @@ public final class ReduceSwitch: SyntaxLintRule {
 		return .visitChildren
 	}
 
-	/// The name of a reducer closure's second parameter, the action, unless it's ignored.
+	/// The name of an update closure's second parameter, the action, unless it's ignored.
 	private static func actionParameterName(_ closure: ClosureExprSyntax) -> String? {
 		let names: [String] = switch closure.signature?.parameterClause {
 		case let .simpleInput(parameters):

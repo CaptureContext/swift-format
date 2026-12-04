@@ -11,7 +11,6 @@ automatically.
 Here's the list of available rules:
 
 - [acronym-case](#acronym-case)
-- [action-domains](#action-domains)
 - [all-public-declarations-have-documentation](#all-public-declarations-have-documentation)
 - [always-use-literal-for-empty-collection-init](#always-use-literal-for-empty-collection-init)
 - [prefer-lower-camel-case](#prefer-lower-camel-case)
@@ -90,6 +89,7 @@ Here's the list of available rules:
 - [switch-case-layout](#switch-case-layout)
 - [switch-case-separation](#switch-case-separation)
 - [switch-true](#switch-true)
+- [tca-feature-layout](#tca-feature-layout)
 - [tab-indentation](#tab-indentation)
 - [ternary-indentation](#ternary-indentation)
 - [ternary-nesting](#ternary-nesting)
@@ -132,19 +132,6 @@ for a property) is left to `prefer-lower-camel-case`.
 Lint: Reports the name. It isn't renamed, as a rename can break the build.
 
 `acronym-case` is a linter-only rule.
-
-### action-domains
-
-Give a reducer's actions the `ui`, `event`, `delegate` and `observation` domains, keeping empty
-domains.
-
-Source: arx-browser `.agents/AGENTS.md` (feature actions). Project-specific, so opt-in.
-
-Reducers that compose a parent's domain declare `typealias Action` and have no enum to check.
-
-Lint: Reports the `Action` enum's name.
-
-`action-domains` is a linter-only rule.
 
 ### all-public-declarations-have-documentation
 
@@ -447,15 +434,22 @@ A comment that starts a block of comments, a documentation comment included, sta
 the code above it. The first line of a scope, a line that continues an expression, an attribute
 and a compiler directive are exempt.
 
+A section mark (`// MARK:`) stands off from the code below it too, so it reads as the start of
+a section rather than the description of one declaration. Only a closing brace may follow it
+directly.
+
 Directive comments (`// format:…`, `// swift-format-ignore…`) don't count as comments: none is
 reported, and lines are judged as if they weren't there, so a comment under a directive is
 measured against the code above the directive. A directive written after code on its line is
 left out of that line too.
 
-Lint: Reports the comment line. Not yet a format rule: it reads lines, and its exemptions are
-written as line prefixes and suffixes rather than syntax.
+Format: Adds the blank line: above the comment, or above the directives right over it, and
+below a section mark. `autofix:false` (see `Autofix`) keeps the warning and leaves the lines.
 
-`comment-spacing` is a linter-only rule.
+Lint: Reports the comment line. The rule reads lines, and its exemptions are written as line
+prefixes and suffixes rather than syntax.
+
+`comment-spacing` rule can format your code automatically.
 
 ### dense-span
 
@@ -492,10 +486,14 @@ Guide: documentation-parameters (swift-style runtime-practices › Comments).
 /// - Parameter path: The relative path of the file to look for. // ❌
 ```
 
+Format: Turns each run of `- Parameter name:` entries into a `- Parameters:` list, with
+continuation lines indented one level further. A comment that already has a `- Parameters:`
+list keeps its entries and the warning. `autofix:false` (see `Autofix`) turns the rewrite off.
+
 Lint: Reports the comment line. Upstream's `ValidateDocumentationComments` asks for the
 opposite with one parameter, so the fork turns it off.
 
-`documentation-parameters` is a linter-only rule.
+`documentation-parameters` rule can format your code automatically.
 
 ### dont-repeat-type-in-static-properties
 
@@ -595,9 +593,15 @@ let retryCount = 3 // ❌
 let retryCount: Int = 3 // ✅
 ```
 
-Lint: Reports the property's name. The type is the compiler's to infer, not the formatter's.
+Format: Writes the type of a value that is a literal, which is the literal's default type, the
+one the compiler infers: `Int`, `Double`, `String`, `Bool`, and arrays and dictionaries of them
+(`[1, 2.5]` is `[Double]`). Empty, regex and mixed literals stay warnings. The `autofix`
+parameter (see `Autofix`) has two scopes, both on by default: `locals` and `properties`.
 
-`explicit-property-type` is a linter-only rule.
+Lint: Reports the property's name. A type the value doesn't spell is the compiler's to infer,
+not the formatter's.
+
+`explicit-property-type` rule can format your code automatically.
 
 ### explicit-self
 
@@ -626,12 +630,17 @@ func visibleItems() -> [Item] {
 
 - Lint: an assignment at the top level of a method that calls `super`, or of an initializer
   outside a struct, whose target starts with a bare name that no parameter or local declares
-  (`backgroundColor = …`, `layer.cornerRadius = 8`). Syntax can't tell a member from a global
-  or an inherited property, so `self.` isn't added. Struct initializers are
+  (`backgroundColor = …`, `layer.cornerRadius = 8`). Struct initializers are
   `struct-initializers`'.
+- Format: such a name gets `self.` when the type declares it as an instance property, in its
+  body or in an extension in the file (`autofix` scope `qualify`). Any other name may be a
+  global or an inherited property, which syntax can't tell, so it stays a warning.
 - Format: `self.` is removed in a struct's methods and computed properties (not its
   initializers) when nothing in the function declares the member's name: `self.items` becomes
-  `items`. `self` alone, `self.init` and `self = …` stay.
+  `items`. `self` alone, `self.init`, `self = …` and a member named with a keyword
+  (`self.extension`) stay (`autofix` scope `drop`).
+
+Both `autofix` scopes (see `Autofix`) are on by default.
 Anywhere else, the guide follows the project's convention and nothing is checked.
 
 `explicit-self` rule can format your code automatically.
@@ -754,7 +763,14 @@ Lint: Reports the closure. Replacing it can change which overload is picked (`.i
 several matching initializers) and drops the argument's label for a trailing closure, so the
 reference is the author's to write.
 
-`function-references` is a linter-only rule.
+Format: with the `autofix` scope `nullary` (see `Autofix`; off by default), a closure that takes
+nothing and is passed inside the parentheses becomes the reference: `child: { Feature() }` is
+`child: Feature.init`. A call without arguments can't pick another overload than the reference
+does, so the code means the same; but `Feature()` also calls an initializer whose parameters all
+have defaults, which `Feature.init` can't stand for, and then the build fails. That is why it is
+opt-in.
+
+`function-references` rule can format your code automatically.
 
 ### generic-declarations
 
@@ -1002,10 +1018,13 @@ none.
 
 Guide: if-chain-separation (swift-style control-flow › Vertical whitespace, Switch).
 
+Format: Adds the missing blank lines, before the `}` of each branch that has none.
+`autofix:false` (see `Autofix`) keeps the warning and leaves the lines.
+
 Lint: Reports each `} else` without a blank line before it in a chain where another branch has
 one.
 
-`if-chain-separation` is a linter-only rule.
+`if-chain-separation` rule can format your code automatically.
 
 ### if-expression-assignment
 
@@ -1077,11 +1096,24 @@ Opt-in: app code and feature modules don't need it. Turn it on in a package's `.
 
 ### legacy-reduce-into
 
-Don't implement `reduce(into:action:)`; compose a `body`.
+Don't use the Composable Architecture 1.x API; write features with `@Feature`, `Update` or
+`Pullback` and `store.addTask`.
 
-Source: swift-composable-architecture (basic feature). Project-specific, so opt-in.
+Guide: tca-no-1x-api, "No 1.x API" (swift-composable-architecture). Project-specific, so
+opt-in. The rule keeps its first name, from when it only reported `reduce(into:action:)`.
 
-Lint: Reports the function's name.
+Reported, each with its 2.0 replacement:
+
+- the `@Reducer`, `@ObservableState` and `@Presents` attributes;
+- the `ReducerOf`, `Effect`, `PresentationAction` and `ObservationAction` types;
+- `Reduce`, `BindingReducer` and `CombineReducers`;
+- `.run { send in … }`, `.cancellable(id:)`, `.cancel(id:)` and `.cached()`;
+- `Scope`, `ifLet`, `ifCaseLet` and `forEach` with `state:` and `action:` arguments;
+- a `reduce(into:action:)` implementation.
+
+`legacy-view-store` reports `ViewStore` and `WithViewStore`.
+
+Lint: Reports each use; the migration is the author's.
 
 `legacy-reduce-into` is a linter-only rule.
 
@@ -1463,15 +1495,17 @@ name into a new binding or doesn't compile, which is where the guide allows the 
 
 ### reduce-switch
 
-Handle actions with `Pullback` handlers instead of switching over them in a `Reduce`.
+Handle each action with its own `Pullback` instead of one `switch` in `Update`.
 
-Source: arx-browser `.agents/AGENTS.md` (feature actions). Project-specific, so opt-in.
+Guide: tca-pullback-handlers (swift-composable-architecture). Project-specific, so opt-in.
 
 ```swift
 // ❌
-Reduce { state, action in
+Update { state, action in
 	switch action {
 ```
+
+1.x `Reduce` is checked too; legacy-reduce-into reports it on its own.
 
 Lint: Reports the `switch`.
 
@@ -1479,9 +1513,11 @@ Lint: Reports the `switch`.
 
 ### reducer-action-equatable
 
-Don't conform a reducer's `Action` to `Equatable`.
+Don't conform a feature's `Action` to `Equatable`; tests match received actions by case key path.
 
-Source: swift-composable-architecture (basic feature). Project-specific, so opt-in.
+Guide: tca-actions-not-equatable (swift-composable-architecture). Project-specific, so opt-in.
+
+An `Action` enum outside a `@Feature` is exempt.
 
 Lint: Reports the `Action` enum's name.
 
@@ -1489,12 +1525,13 @@ Lint: Reports the `Action` enum's name.
 
 ### reducer-name-suffix
 
-Don't append `Reducer` to a `@Reducer` type's name.
+Name a `@Feature` after what it does, without a `Reducer` suffix.
 
-Source: swift-composable-architecture (basic feature). Project-specific, so opt-in.
+Guide: tca-feature-naming (swift-composable-architecture). Project-specific, so opt-in.
 
 ```swift
-@Reducer struct CounterReducer // ❌
+@Feature struct CounterReducer // ❌
+@Feature struct Counter // ✅
 ```
 
 Lint: Reports the type's name.
@@ -1549,19 +1586,26 @@ Format: `-> ()` is replaced with `-> Void`
 
 ### spi-internals
 
-An API exposed through `@_spi(Internals)` takes a `_` or `__` prefix, and an underscored SPI is
-exposed through `@_spi(Internals)`.
+An API exposed through an SPI takes a `_` or `__` prefix, and the SPI's name says who it's for:
+`Internals` by default, `Private` for unstable workarounds our own libraries reach, or a purpose
+such as `Testing`. One declaration may sit behind several.
 
 Guide: spi-internals (swift-style fundamentals › Naming).
 
 ```swift
 // ⚠️
-@_spi(Internals) public func reduceWithoutObservation() {}
-@_spi(Private) public func _reduce() {}
+@_spi(Internals) public func updateWithoutObservation() {}
+@_spi(Extra) public func _update() {}
 
 // ✅
-@_spi(Internals) public func _reduce() {}
+@_spi(Internals) public func _update() {}
+@_spi(Private) public func _forceLayoutPass() {}
+@_spi(Internals) @_spi(Testing) public var _pendingActions: [Action]
 ```
+
+Whether a purpose name fits is the author's call; only names that say nothing about the
+audience, such as `Extra`, `Misc` or `Helpers`, are reported. `Internal` is reported as a
+misspelling of `Internals`.
 
 A mirror is reported too: a function that isn't public, next to a public or underscored one in
 the same body, with the same parameter labels and types and that one's name plus a capitalized
@@ -1603,10 +1647,19 @@ value (a constant, not a parameter), and a `private` or `fileprivate` one.
 
 - Lint: a stored property with a default; a struct without an initializer of its own when a
   property needs one; an initializer in an extension that assigns properties itself instead of
-  calling `self.init(…)`. Moving a default or writing an initializer changes the type's API,
-  which is the author's call.
+  calling `self.init(…)`.
 - Format: `name = value` at the top level of an initializer becomes `self.name = value` when
-  `name` is a stored property and nothing before it in the initializer declares that name.
+  `name` is a stored property and nothing before it in the initializer declares that name
+  (`autofix` scope `self`).
+- Format: a struct that relies on the memberwise initializer gets the one the compiler would
+  write, with the same access level, parameters, defaults and `@escaping` closures, after its
+  stored properties; the defaults move from the properties to the parameters (`autofix` scope
+  `memberwise`). It is written only when it can match: no property with a wrapper, `lazy` or a
+  pattern, and every type written or a literal's. An optional `var` defaults to `nil`, as in
+  the memberwise initializer. A property default in a struct that has an initializer stays a
+  warning: moving it means editing that initializer.
+
+Both `autofix` scopes (see `Autofix`) are on by default.
 
 `struct-initializers` rule can format your code automatically.
 
@@ -1749,6 +1802,41 @@ Lint: Reports the switch; `==` may not be pattern matching for every type, so it
 
 `switch-true` is a linter-only rule.
 
+### tca-feature-layout
+
+Lay a `@Feature` out in one order: stored properties, `@Dependency` properties, `init`, `State`,
+`Action`, `body`, then helpers. Its stored properties are private, and a nested feature lives in
+an extension.
+
+Guide: tca-feature-layout (swift-composable-architecture). Project-specific, so opt-in.
+
+```swift
+// ⚠️
+@Feature
+public struct SettingsFeature {
+	public init() {}
+
+	@Dependency(\.profileClient)
+	private var profileClient
+}
+```
+
+Some members keep their place, since the order says nothing about them: `typealias State` and
+`typealias Action`, which name the parent domain a local feature shares and read first; static
+members; nested types other than `State` and `Action`; macro expansions. A stored property
+after `body` is a helper the body needs, such as a formatter, when only helpers follow `body`.
+An enum feature has no members to order.
+
+Format: Moves the members into order, with the comments right above each one; a section mark
+or a comment set off by a blank line stays in its place (see `MemberOrder`). With an `#if`
+block among the members, the order is only reported. `autofix:false` (see `Autofix`) turns the
+move off and keeps the warning.
+
+Lint: Reports the first member out of order, each stored property that isn't private, and each
+nested feature. Access levels and nested features are the author's to change.
+
+`tca-feature-layout` rule can format your code automatically.
+
 ### tab-indentation
 
 Indent with tabs, as `.editorconfig` says.
@@ -1857,8 +1945,11 @@ withAnimation(duration: .seconds(1)) {
 Closures stay inside the parentheses in the condition of `if`, `guard`, `while` and
 `repeat`, the sequence of `for … in` and the subject of `switch`, where trailing braces read as
 the statement's body; when a non-closure argument follows them; and in a call written one
-argument per line, for a one-line closure with a label (`uniquingKeysWith: { first, _ in
-first }`). A function reference (`child: ToolbarFeature.init`) is not a closure.
+argument per line, for one-line closures with labels (`uniquingKeysWith: { first, _ in
+first }`) and for several labeled closure arguments in a row (`extract: { … }, embed: { … }`),
+whatever their length. A call's only closure keeps its label when the label names an event, `on` and a
+capitalized word (`ChildFeature(onFinished: { … })`). A function reference
+(`child: ToolbarFeature.init`) is not a closure.
 
 Moving the first closure out drops its label, and an unlabeled trailing closure can bind to an
 earlier defaulted closure parameter than the label named: with `f(onStart: (() -> Void)? = nil,
@@ -1867,6 +1958,7 @@ seen from syntax, so:
 - Format: moves the closures when the first one has no label, so nothing is lost. A first
   closure with a label moves only with the `move-labeled-closures` parameter set to `true`
   (`// format:adjust trailing-closures move-labeled-closures:true`, or `ruleParameters`).
+- `autofix:false` (see `Autofix`) keeps every move a warning.
 - Lint: reports the rest: a labeled first closure, only the last of several closures trailing
   (the label the trailing one needs isn't written anywhere), a later closure without a label, a
   trailing closure in a condition, and a closure whose lines would need re-indenting or that
@@ -1951,10 +2043,21 @@ the author's call.
 The order inside a group (plain before wrapped stored properties, access levels) is left to
 the author.
 
-Lint: Reports a member that comes after one of a later group. Moving members would move the
-comments and `MARK`s around them, so the reorder is left to the author.
+A `@Feature` is left to tca-feature-layout, whose order puts `body`, a computed property,
+before the helpers it uses.
 
-`type-layout` is a linter-only rule.
+Format: Moves the members into order, with the comments right above each one; a section mark
+or a comment set off by a blank line stays in its place (see `MemberOrder`). With an `#if`
+block among the members, the order is only reported.
+
+The `autofix` parameter (see `Autofix`) picks the declarations whose members move: `struct`,
+`enum`, `class`, `actor` and `extension`; all by default. `autofix:struct,enum` leaves classes
+to their authors, who still get the warnings.
+
+Lint: Reports a member that comes after one of a later group, an enum member before a case and
+a class that may be subclassed.
+
+`type-layout` rule can format your code automatically.
 
 ### type-names-should-be-capitalized
 
@@ -2151,6 +2254,11 @@ resource.request().onComplete { [weak self] response in
 Whether a closure escapes and should capture `self` weakly at all needs type information, and
 isn't checked.
 
+Format: Unwraps `self` once when that changes nothing: every statement of the closure is an
+expression that starts with `self?.`, `self` appears only that way, and no nested closure uses
+it. Each statement then does nothing when `self` is gone, as an early `return` does. `autofix`
+(see `Autofix`) is on by default.
+
 Lint: Reports a `[weak self]` closure that uses `self?.` in two or more statements.
 
-`weak-captures` is a linter-only rule.
+`weak-captures` rule can format your code automatically.

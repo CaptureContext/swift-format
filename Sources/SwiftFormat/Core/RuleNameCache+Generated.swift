@@ -16,7 +16,6 @@
 @_spi(Testing)
 public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(AcronymCase.self): "acronym-case",
-  ObjectIdentifier(ActionDomains.self): "action-domains",
   ObjectIdentifier(AllPublicDeclarationsHaveDocumentation.self): "all-public-declarations-have-documentation",
   ObjectIdentifier(AlwaysUseLiteralForEmptyCollectionInit.self): "always-use-literal-for-empty-collection-init",
   ObjectIdentifier(AlwaysUseLowerCamelCase.self): "prefer-lower-camel-case",
@@ -95,6 +94,7 @@ public let ruleNameCache: [ObjectIdentifier: String] = [
   ObjectIdentifier(SwitchCaseLayout.self): "switch-case-layout",
   ObjectIdentifier(SwitchCaseSeparation.self): "switch-case-separation",
   ObjectIdentifier(SwitchTrue.self): "switch-true",
+  ObjectIdentifier(TCAFeatureLayout.self): "tca-feature-layout",
   ObjectIdentifier(TabIndentation.self): "tab-indentation",
   ObjectIdentifier(TernaryIndentation.self): "ternary-indentation",
   ObjectIdentifier(TernaryNesting.self): "ternary-nesting",

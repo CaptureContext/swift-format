@@ -46,9 +46,22 @@ struct FormatRuleEntry {
 
 extension FormatPipeline {
   /// CaptureContext fork: priorities rules have when the configuration gives them none.
-  /// `trailing-closures` runs first, so the layout rules lay out the call it leaves;
+  /// The rules that add code or move it run first (20), so the layout rules measure the lines they
+  /// leave: a `self.` or a type annotation can push a call past the line limit.
+  /// `trailing-closures` runs next, so the layout rules lay out the call it leaves;
   /// `closure-types` runs after the signature and call layout, so it measures the lines they leave.
-  static let builtInPriorities: [String: Int] = ["trailing-closures": 10, "closure-types": -10]
+  static let builtInPriorities: [String: Int] = [
+    "explicit-self": 20,
+    "explicit-property-type": 20,
+    "struct-initializers": 20,
+    "function-references": 20,
+    "weak-captures": 20,
+    "type-layout": 20,
+    "tca-feature-layout": 20,
+    "documentation-parameters": 20,
+    "trailing-closures": 10,
+    "closure-types": -10,
+  ]
 
   /// The rules in the order they run: higher `rulePriorities` value first (or the built-in one),
   /// rules without one at 0, and rules with the same priority by name.

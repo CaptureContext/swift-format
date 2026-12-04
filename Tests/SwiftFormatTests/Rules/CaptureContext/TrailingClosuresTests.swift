@@ -200,6 +200,31 @@ final class TrailingClosuresTests: CaptureContextRuleTestCase {
 		XCTAssertEqual(messages(source, movingLabeled: true), [])
 	}
 
+	func testChainedLabeledClosureArgumentsStayInAWrappedCall() {
+		let source: String = """
+			let conversion: Conversion = .inline(
+				extract: { $0?.id == id },
+				embed: { item, isPresented in
+					if !isPresented { item = nil }
+				}
+			)
+			"""
+		XCTAssertEqual(formatted(source, enabling: rules, adjusting: movingLabeled), source)
+		XCTAssertEqual(messages(source, movingLabeled: true), [])
+	}
+
+	func testALoneMultilineLabeledClosureInAWrappedCallIsStillReported() {
+		let source: String = """
+			run(
+				after: 2,
+				perform: {
+					work(arg)
+				}
+			)
+			"""
+		XCTAssertEqual(messages(source), [TrailingClosures.labeledSummary])
+	}
+
 	func testWrappedCallsLayOutAfterTheClosureMoves() {
 		assertFixed("""
 			DispatchQueue.main.async(group: group, qos: .default, flags: [], execute: {

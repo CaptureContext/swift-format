@@ -15,7 +15,6 @@
 @_spi(Internal) public enum RuleRegistry {
   public static let rules: [String: Bool] = [
     "acronym-case": true,
-    "action-domains": false,
     "all-public-declarations-have-documentation": false,
     "always-use-literal-for-empty-collection-init": false,
     "ambiguous-trailing-closure-overload": true,
@@ -95,6 +94,7 @@
     "switch-case-separation": true,
     "switch-true": true,
     "tab-indentation": true,
+    "tca-feature-layout": false,
     "ternary-indentation": true,
     "ternary-nesting": true,
     "trailing-closures": true,
@@ -118,7 +118,6 @@
 /// CaptureContext fork: upstream type names accepted for the kebab-case rule names.
 public static let aliases: [String: String] = [
     "AcronymCase": "acronym-case",
-    "ActionDomains": "action-domains",
     "AllPublicDeclarationsHaveDocumentation": "all-public-declarations-have-documentation",
     "AlwaysUseLiteralForEmptyCollectionInit": "always-use-literal-for-empty-collection-init",
     "AlwaysUseLowerCamelCase": "prefer-lower-camel-case",
@@ -197,6 +196,7 @@ public static let aliases: [String: String] = [
     "SwitchCaseLayout": "switch-case-layout",
     "SwitchCaseSeparation": "switch-case-separation",
     "SwitchTrue": "switch-true",
+    "TCAFeatureLayout": "tca-feature-layout",
     "TabIndentation": "tab-indentation",
     "TernaryIndentation": "ternary-indentation",
     "TernaryNesting": "ternary-nesting",
@@ -221,7 +221,6 @@ public static let aliases: [String: String] = [
 /// CaptureContext fork: the rules in `Rules/CaptureContext`, as opposed to upstream's.
 public static let captureContextRules: Set<String> = [
     "acronym-case",
-    "action-domains",
     "argument-alignment",
     "argument-layout",
     "attribute-own-line",
@@ -267,6 +266,7 @@ public static let captureContextRules: Set<String> = [
     "switch-case-separation",
     "switch-true",
     "tab-indentation",
+    "tca-feature-layout",
     "ternary-indentation",
     "ternary-nesting",
     "trailing-closures",

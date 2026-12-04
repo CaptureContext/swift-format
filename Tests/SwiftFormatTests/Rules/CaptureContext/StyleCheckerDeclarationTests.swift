@@ -3,7 +3,7 @@
 // CaptureContext fork of swift-format.
 //
 // Ported from arx-browser Packages/tools/Tests/StyleCheckerTests/DeclarationRuleTests.swift. The sources and
-// expectations are unchanged; only the harness differs.
+// expectations are unchanged but for `@Reducer`, now `@Feature`; only the harness differs.
 //
 //===----------------------------------------------------------------------===//
 
@@ -15,7 +15,7 @@ import XCTest
 final class StyleCheckerDeclarationTests: CaptureContextRuleTestCase {
 	func testGuideCorrectDeclarationsPass() {
 		let source: String = """
-			@Reducer
+			@Feature
 			struct CustomFeature {
 				@SwiftUI.State
 				private var value: Int = 0

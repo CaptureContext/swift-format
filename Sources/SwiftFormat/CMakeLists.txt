@@ -70,12 +70,12 @@ add_library(SwiftFormat
   Rules/AvoidRetroactiveConformances.swift
   Rules/BeginDocumentationCommentWithOneLineSummary.swift
   Rules/CaptureContext/AcronymCase.swift
-  Rules/CaptureContext/ActionDomains.swift
   Rules/CaptureContext/ArchitectureSupport.swift
   Rules/CaptureContext/ArgumentAlignment.swift
   Rules/CaptureContext/ArgumentLayout.swift
   Rules/CaptureContext/AttributeOwnLine.swift
   Rules/CaptureContext/AttributedDeclarationSpacing.swift
+  Rules/CaptureContext/Autofix.swift
   Rules/CaptureContext/ClosureLayout.swift
   Rules/CaptureContext/CommentSpacing.swift
   Rules/CaptureContext/DenseSpan.swift
@@ -93,6 +93,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/IfMultilineConditions.swift
   Rules/CaptureContext/LegacyReduceInto.swift
   Rules/CaptureContext/LegacyViewStore.swift
+  Rules/CaptureContext/MemberOrder.swift
   Rules/CaptureContext/NestedCallHugging.swift
   Rules/CaptureContext/OperatorLayout.swift
   Rules/CaptureContext/PatternLet.swift
@@ -103,6 +104,7 @@ add_library(SwiftFormat
   Rules/CaptureContext/SwitchCaseLayout.swift
   Rules/CaptureContext/SwitchCaseSeparation.swift
   Rules/CaptureContext/TabIndentation.swift
+  Rules/CaptureContext/TCAFeatureLayout.swift
   Rules/CaptureContext/TernaryIndentation.swift
   Rules/CaptureContext/TernaryNesting.swift
   Rules/CaptureContext/TrailingOperator.swift
