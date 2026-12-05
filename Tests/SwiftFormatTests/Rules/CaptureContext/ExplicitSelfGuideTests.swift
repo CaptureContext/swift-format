@@ -188,4 +188,61 @@ final class ExplicitSelfGuideTests: CaptureContextRuleTestCase {
 		XCTAssertEqual(formatted(source, enabling: rules), source)
 		XCTAssertEqual(findings(in: source, enabling: rules).map(\.message.text), [])
 	}
+
+	/// A getter whose body would start with an accessor's name keeps `self.`: `{ set.count }`
+	/// declares a setter. Later statements, closures and methods still drop it.
+	func testSelfStaysBeforeAnAccessorNameStartingAGetter() {
+		assertFormats("""
+			struct Model {
+				var set: Set<Int>
+				var didSet: Bool
+				var items: [Int]
+
+				var count: Int {
+					self.set.count
+				}
+
+				var isEmpty: Bool {
+					get { self.set.isEmpty }
+				}
+
+				var flag: Bool { self.didSet }
+
+				var total: Int {
+					let base: Int = self.set.count
+					return base + self.items.map { _ in self.set.count }.count
+				}
+
+				func size() -> Int {
+					self.set.count
+				}
+			}
+			""", """
+			struct Model {
+				var set: Set<Int>
+				var didSet: Bool
+				var items: [Int]
+
+				var count: Int {
+					self.set.count
+				}
+
+				var isEmpty: Bool {
+					get { self.set.isEmpty }
+				}
+
+				var flag: Bool { self.didSet }
+
+				var total: Int {
+					let base: Int = set.count
+					return base + items.map { _ in set.count }.count
+				}
+
+				func size() -> Int {
+					set.count
+				}
+			}
+			""")
+	}
+
 }

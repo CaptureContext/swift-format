@@ -32,7 +32,8 @@ import SwiftSyntax
 ///
 /// Format: Moves each operator in the middle of a line to the start of its own line, at the
 /// indentation of the line the chain starts on. An operator next to a comment is reported but not
-/// moved.
+/// moved. An operator written without spaces, like the range in `min(…)...upper`, is left alone:
+/// at the start of a line it would read as a prefix operator.
 @_spi(Rules)
 public final class OperatorLayout: SyntaxFormatRule {
 	public override class var ruleName: String { "operator-layout" }
@@ -78,7 +79,10 @@ private final class OperatorLayoutCollector: SyntaxVisitor {
 				rule.shouldFormat(token),
 				!token.leadingTrivia.hasNewline,
 				let next = token.nextToken(viewMode: .sourceAccurate),
-				!next.leadingTrivia.hasNewline // An operator that ends its line is `check`'s.
+				!next.leadingTrivia.hasNewline, // An operator that ends its line is `check`'s.
+				// An unspaced operator (`lower...upper`) at the start of a line reads as a prefix
+				// operator, so it stays where it is.
+				!(token.trailingTrivia.isEmpty && next.leadingTrivia.isEmpty)
 			else { continue }
 
 			rule.diagnose("`\(token.text)` follows a multiline operand on its line; start the line with it instead.", on: token)

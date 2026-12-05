@@ -51,7 +51,9 @@ public final class UseSingleLinePropertyGetter: SyntaxFormatRule {
       acc.accessorSpecifier.tokenKind == .keyword(.get),
       acc.attributes.isEmpty,
       acc.modifiers.isEmpty,
-      acc.effectSpecifiers == nil
+      acc.effectSpecifiers == nil,
+      // CaptureContext fork: `{ set.count }` would declare a setter.
+      !body.statements.startsWithAccessorIntroducer
     else { return node }
 
     diagnose(.removeExtraneousGetBlock, on: acc)
@@ -88,7 +90,8 @@ extension UseSingleLinePropertyGetter {
   /// CaptureContext fork: the block without `get`, laid out as the printer would have: on the
   /// declaration's line when its only statement is one line and the line fits the preferred line
   /// limit, otherwise one statement per line, one level in. Nil when the block isn't a lone plain
-  /// `get`. A block holding a comment is reported but not moved.
+  /// `get`, or when its body starts with an accessor's name (`get { set.count }`), which can't be
+  /// an implicit getter. A block holding a comment is reported but not moved.
   fileprivate func rewriteWithoutPrinter(_ block: AccessorBlockSyntax) -> AccessorBlockSyntax? {
     guard
       shouldFormat(block),
@@ -99,7 +102,9 @@ extension UseSingleLinePropertyGetter {
       accessor.accessorSpecifier.tokenKind == .keyword(.get),
       accessor.attributes.isEmpty,
       accessor.modifiers.isEmpty,
-      accessor.effectSpecifiers == nil
+      accessor.effectSpecifiers == nil,
+      // `{ set.count }` would declare a setter.
+      !body.statements.startsWithAccessorIntroducer
     else { return nil }
 
     diagnose(.removeExtraneousGetBlock, on: accessor)

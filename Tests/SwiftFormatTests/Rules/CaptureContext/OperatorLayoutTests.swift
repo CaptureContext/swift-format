@@ -94,4 +94,40 @@ final class OperatorLayoutTests: CaptureContextRuleTestCase {
 		)
 	}
 
+	/// An unspaced operator at the start of a line reads as a prefix operator: `)...upper` stays,
+	/// in an argument list and in a binding. A spaced one still moves and stays binary.
+	func testUnspacedOperatorsStayAfterAMultilineOperand() {
+		assertStyleUnchanged(OperatorLayout.self, """
+			TimeSeriesChart(
+				unit: unit, domain: min(
+					samples.first?.date ?? report.interval.start,
+					report.interval.start
+				)...domainEnd,
+				range: range ?? .month
+			)
+			let open: Range<Int> = max(
+				lowerBoundCandidate,
+				otherLowerBoundCandidate
+			)..<upperBound
+			""")
+
+		assertStyleFormatting(
+			OperatorLayout.self,
+			input: """
+				let range: ClosedRange<Int> = min(
+					lower,
+					fallback
+				) 1️⃣... upper
+				""",
+			expected: """
+				let range: ClosedRange<Int> = min(
+					lower,
+					fallback
+				)
+				... upper
+				""",
+			findings: [FindingSpec("1️⃣", message: chained("..."))]
+		)
+	}
+
 }

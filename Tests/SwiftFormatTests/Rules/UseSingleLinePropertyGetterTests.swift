@@ -279,4 +279,34 @@ final class UseSingleLinePropertyGetterTests: LintOrFormatRuleTestCase {
         """
     )
   }
+
+  /// CaptureContext fork: a body starting with an accessor's name can't be an implicit getter,
+  /// since `{ set.isEmpty }` declares a setter, so its `get` stays.
+  func testGetterStartingWithAnAccessorNameKeepsItsGetBlock() {
+    assertFormatting(
+      UseSingleLinePropertyGetter.self,
+      input: """
+        var isEmpty: Bool {
+          get { set.isEmpty }
+        }
+        var flag: Bool {
+          get {
+            didSet
+          }
+        }
+        """,
+      expected: """
+        var isEmpty: Bool {
+          get { set.isEmpty }
+        }
+        var flag: Bool {
+          get {
+            didSet
+          }
+        }
+        """,
+      findings: []
+    )
+  }
+
 }

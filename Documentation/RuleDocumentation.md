@@ -637,8 +637,9 @@ func visibleItems() -> [Item] {
   global or an inherited property, which syntax can't tell, so it stays a warning.
 - Format: `self.` is removed in a struct's methods and computed properties (not its
   initializers) when nothing in the function declares the member's name: `self.items` becomes
-  `items`. `self` alone, `self.init`, `self = …` and a member named with a keyword
-  (`self.extension`) stay (`autofix` scope `drop`).
+  `items`. `self` alone, `self.init`, `self = …`, a member named with a keyword
+  (`self.extension`), and a member named like an accessor (`self.set`) that starts a getter's
+  body stay (`autofix` scope `drop`).
 
 Both `autofix` scopes (see `Autofix`) are on by default.
 Anywhere else, the guide follows the project's convention and nothing is checked.
@@ -1447,7 +1448,8 @@ operand with a chain of its own. An operator that ends its line is `trailing-ope
 
 Format: Moves each operator in the middle of a line to the start of its own line, at the
 indentation of the line the chain starts on. An operator next to a comment is reported but not
-moved.
+moved. An operator written without spaces, like the range in `min(…)...upper`, is left alone:
+at the start of a line it would read as a prefix operator.
 
 `operator-layout` rule can format your code automatically.
 

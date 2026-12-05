@@ -39,8 +39,9 @@ import SwiftSyntax
 ///   global or an inherited property, which syntax can't tell, so it stays a warning.
 /// - Format: `self.` is removed in a struct's methods and computed properties (not its
 ///   initializers) when nothing in the function declares the member's name: `self.items` becomes
-///   `items`. `self` alone, `self.init`, `self = …` and a member named with a keyword
-///   (`self.extension`) stay (`autofix` scope `drop`).
+///   `items`. `self` alone, `self.init`, `self = …`, a member named with a keyword
+///   (`self.extension`), and a member named like an accessor (`self.set`) that starts a getter's
+///   body stay (`autofix` scope `drop`).
 ///
 /// Both `autofix` scopes (see `Autofix`) are on by default.
 /// Anywhere else, the guide follows the project's convention and nothing is checked.
@@ -208,6 +209,21 @@ private final class ExplicitSelfCollector: SyntaxVisitor {
 		return names
 	}
 
+	/// Whether dropping `self.` would leave a getter starting with an accessor's name: in
+	/// `var count: Int { self.set.count }`, `{ set.count }` declares a setter. A lone `get` block
+	/// counts too, since `use-single-line-property-getter` unwraps it into the implicit getter.
+	private static func opensGetterBody(_ access: MemberAccessExprSyntax) -> Bool {
+		guard CodeBlockItemListSyntax.accessorIntroducers.contains(access.declName.baseName.text) else { return false }
+
+		for ancestor in sequence(first: Syntax(access), next: \.parent) {
+			guard let statements = ancestor.as(CodeBlockItemListSyntax.self) else { continue }
+			let isGetterBody: Bool = statements.parent?.is(AccessorBlockSyntax.self) == true
+				|| statements.parent?.parent?.as(AccessorDeclSyntax.self)?.accessorSpecifier.tokenKind == .keyword(.get)
+			return isGetterBody && statements.firstToken(viewMode: .sourceAccurate)?.id == access.firstToken(viewMode: .sourceAccurate)?.id
+		}
+		return false
+	}
+
 	private func collectDrops(
 		in body: some SyntaxProtocol,
 		declared: Set<String>
@@ -221,7 +237,8 @@ private final class ExplicitSelfCollector: SyntaxVisitor {
 				case .identifier = access.declName.baseName.tokenKind,
 				!declared.contains(name),
 				ExplicitSelf.isPlainName(name),
-				access.base?.leadingTrivia.hasAnyComments != true
+				access.base?.leadingTrivia.hasAnyComments != true,
+				!Self.opensGetterBody(access)
 			else { continue }
 
 			rule.diagnose("\(ExplicitSelf.dropSummary)", on: access)
